@@ -95,13 +95,6 @@ function buildSetupDoc(sql: string, dark: boolean): string {
   </style></head><body>
     <h3>Set up your own database</h3>
     <ol>${renderedSteps}</ol>
-    <div class="script" id="script">
-      <div class="script-head">
-        <span>SETUP SCRIPT</span>
-        <button id="copy2" type="button">Copy script</button>
-      </div>
-      <pre id="sql">${escapeHtml(sql)}</pre>
-    </div>
     <p class="note">You only run the script once. The publishable key is safe to keep in your browser \u2014 it can only touch the table the script above created. Your URL and key never leave this browser.</p>
     <script>
       var sqlText = ${JSON.stringify(sql)};
