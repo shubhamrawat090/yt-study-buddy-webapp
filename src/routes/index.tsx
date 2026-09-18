@@ -45,7 +45,7 @@ function Index() {
     patchWorkspace,
     patchPreferences,
     setActiveVideo,
-    addVideo,
+    replaceVideos,
     updateVideo,
     setAllCompleted,
     saveTranscript,
@@ -72,9 +72,8 @@ function Index() {
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         <SourcePanel
           step={1}
-          videos={videos}
           onPatchWorkspace={patchWorkspace}
-          onAddVideo={addVideo}
+          onReplaceVideos={replaceVideos}
           onReset={resetWorkspace}
         />
 

@@ -7,27 +7,25 @@ import { Input } from "@/components/ui/input";
 import { StepCard } from "./StepCard";
 import { parseYoutubeLink } from "@/lib/youtube";
 import { fetchPlaylistVideos, fetchVideoMeta } from "@/lib/youtube.functions";
-import type { StudyVideo, Workspace } from "@/lib/types";
+import type { Workspace } from "@/lib/types";
 
 interface SourcePanelProps {
   step: number;
-  videos: StudyVideo[];
   onPatchWorkspace: (patch: Partial<Workspace>) => void;
-  onAddVideo: (video: {
+  onReplaceVideos: (videos: Array<{
     title: string;
     url: string;
     youtubeId: string | null;
     durationSeconds: number;
     channel?: string;
-  }) => void;
+  }>) => void;
   onReset: () => void;
 }
 
 export function SourcePanel({
   step,
-  videos,
   onPatchWorkspace,
-  onAddVideo,
+  onReplaceVideos,
   onReset,
 }: SourcePanelProps) {
   const [url, setUrl] = useState("");
@@ -45,28 +43,23 @@ export function SourcePanel({
       setLoading(true);
       try {
         const playlist = await runPlaylist({ data: { playlistId: parsed.playlistId } });
-        const existing = new Set(videos.map((v) => v.youtubeId));
-        let added = 0;
-        for (const item of playlist.items) {
-          if (existing.has(item.youtubeId)) continue;
-          existing.add(item.youtubeId);
-          added += 1;
-          onAddVideo({
+        onReplaceVideos(
+          playlist.items.map((item) => ({
             title: item.title,
             url: `https://www.youtube.com/watch?v=${item.youtubeId}&list=${parsed.playlistId}`,
             youtubeId: item.youtubeId,
             durationSeconds: item.durationSeconds,
             ...(item.channel ? { channel: item.channel } : {}),
-          });
-        }
+          })),
+        );
         onPatchWorkspace({
           playlistUrl: url.trim(),
           ...(playlist.title ? { title: playlist.title } : {}),
         });
         toast.success(
-          added > 0
-            ? `Added ${added} video${added === 1 ? "" : "s"} from the playlist.`
-            : "Those playlist videos are already in this course.",
+          playlist.items.length > 0
+            ? `Loaded ${playlist.items.length} video${playlist.items.length === 1 ? "" : "s"} from the playlist.`
+            : "That playlist has no videos.",
         );
         setUrl("");
       } catch (error) {
@@ -78,25 +71,23 @@ export function SourcePanel({
       }
       return;
     }
-    if (videos.some((v) => v.youtubeId === parsed.videoId)) {
-      toast.warning("That video is already in this course.");
-      return;
-    }
     setLoading(true);
     try {
       const meta = await runMeta({ data: { youtubeId: parsed.videoId! } });
-      onAddVideo({
-        title: meta.title ?? "Untitled lecture",
-        url: url.trim(),
-        youtubeId: parsed.videoId,
-        durationSeconds: 600,
-        ...(meta.channel ? { channel: meta.channel } : {}),
-      });
+      onReplaceVideos([
+        {
+          title: meta.title ?? "Untitled lecture",
+          url: url.trim(),
+          youtubeId: parsed.videoId,
+          durationSeconds: 600,
+          ...(meta.channel ? { channel: meta.channel } : {}),
+        },
+      ]);
       if (parsed.playlistId) onPatchWorkspace({ playlistUrl: url.trim() });
       setUrl("");
-      toast.success("Video added — set its real duration in the course list below.");
+      toast.success("Video loaded.");
     } catch {
-      toast.error("Couldn't read that video. Add it manually below.");
+      toast.error("Couldn't read that video. Try again.");
     } finally {
       setLoading(false);
     }
@@ -106,7 +97,7 @@ export function SourcePanel({
     <StepCard
       step={step}
       title="YouTube Video or Playlist URL"
-      description="Paste a lecture or course link. Titles are fetched automatically; durations are yours to set."
+      description="Paste a lecture or course link. Loading a new link replaces the current list."
       actions={
         <Button variant="ghost" size="sm" onClick={onReset}>
           <RotateCcw className="size-4" />
