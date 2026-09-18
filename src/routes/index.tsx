@@ -38,18 +38,22 @@ function Index() {
   const { theme, toggleTheme } = useTheme();
   const [keyDialogOpen, setKeyDialogOpen] = useState(false);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
+  const [storageDialogOpen, setStorageDialogOpen] = useState(false);
 
   const {
     data,
     setData,
-    authReady,
+    hydrated,
     signedIn,
     email,
-    mode,
+    remote,
+    setRemote,
+    target,
+    online,
     syncState,
-    migrationOffer,
-    migrateLocalToCloud,
-    discardLocalMigration,
+    syncError,
+    lastSyncedAt,
+    syncNow,
     signOut,
     videos,
     activeVideo,
