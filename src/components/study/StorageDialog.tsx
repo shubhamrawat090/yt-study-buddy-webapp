@@ -52,10 +52,18 @@ function buildSetupDoc(sql: string, dark: boolean): string {
       <button id="toggle" type="button" aria-expanded="false">Setup Script \u25B8</button>
       <button id="copy" type="button">Copy script</button>
     </span>`;
+  const scriptBox = `
+    <div class="script" id="script">
+      <div class="script-head">
+        <span>SETUP SCRIPT</span>
+        <button id="copy2" type="button">Copy script</button>
+      </div>
+      <pre id="sql">${escapeHtml(sql)}</pre>
+    </div>`;
   const renderedSteps = steps
     .map((step, index) =>
       index === 1
-        ? `<li class="step2"><span class="step2-text">${escapeHtml(step)}</span>${stepTwoButtons}</li>`
+        ? `<li class="step2"><div class="step2-row"><span class="step2-text">${escapeHtml(step)}</span>${stepTwoButtons}</div>${scriptBox}</li>`
         : `<li>${escapeHtml(step)}</li>`,
     )
     .join("");
