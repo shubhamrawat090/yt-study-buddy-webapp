@@ -55,27 +55,35 @@ export const fetchPlaylistVideos = createServerFn({ method: "POST" })
     const html = await res.text();
 
     const titleMatch = html.match(/<meta name="title" content="([^"]*)"/);
-    const chunks = html.split('"playlistVideoRenderer"').slice(1);
+    const chunks = [
+      ...html.split('"lockupViewModel":{').slice(1),
+      ...html.split('"playlistVideoRenderer":{').slice(1),
+    ];
     const items: PlaylistItem[] = [];
     const seen = new Set<string>();
 
     for (const chunk of chunks) {
-      const segment = chunk.slice(0, 4000);
-      const id = segment.match(/"videoId":"([\w-]{11})"/)?.[1];
+      const segment = chunk.slice(0, 20000);
+      const id =
+        segment.match(/"contentId":"([\w-]{11})"/)?.[1] ??
+        segment.match(/"videoId":"([\w-]{11})"/)?.[1];
       if (!id || seen.has(id)) continue;
       const title =
+        segment.match(/"lockupMetadataViewModel":\{"title":\{"content":"((?:[^"\\]|\\.)*)"/)?.[1] ??
         segment.match(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/)?.[1] ??
         segment.match(/"title":\{"simpleText":"((?:[^"\\]|\\.)*)"/)?.[1];
-      const seconds = Number(segment.match(/"lengthSeconds":"(\d+)"/)?.[1] ?? 0);
+      const seconds =
+        Number(segment.match(/"lengthSeconds":"(\d+)"/)?.[1] ?? 0) ||
+        clockToSeconds(segment.match(/"thumbnailBadgeViewModel":\{"text":"([\d:]+)"/)?.[1]);
+      const channel =
+        segment.match(/"metadataParts":\[\{"text":\{"content":"((?:[^"\\]|\\.)*)"/)?.[1] ??
+        segment.match(/"shortBylineText":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/)?.[1];
       seen.add(id);
       items.push({
         youtubeId: id,
         title: decodeJsonText(title ?? "Untitled lecture"),
         durationSeconds: seconds > 0 ? seconds : 600,
-        channel:
-          decodeJsonText(
-            segment.match(/"shortBylineText":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/)?.[1] ?? "",
-          ) || null,
+        channel: channel ? decodeJsonText(channel) : null,
       });
     }
 
@@ -87,6 +95,14 @@ export const fetchPlaylistVideos = createServerFn({ method: "POST" })
 
     return { title: titleMatch?.[1] ? decodeEntities(titleMatch[1]) : null, items };
   });
+
+function clockToSeconds(raw: string | undefined): number {
+  if (!raw) return 0;
+  return raw
+    .split(":")
+    .map((p) => Number(p) || 0)
+    .reduce((acc, part) => acc * 60 + part, 0);
+}
 
 function decodeJsonText(raw: string): string {
   try {
