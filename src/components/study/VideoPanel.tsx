@@ -36,6 +36,11 @@ export function VideoPanel({
     }
   };
 
+  const pick = (id: string) => {
+    setPlaying(false);
+    onSelect(id);
+  };
+
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-card/70 shadow-lg shadow-black/20">
       <div className="flex flex-col gap-4 border-b border-border p-5 md:flex-row md:items-center md:justify-between">
@@ -76,113 +81,178 @@ export function VideoPanel({
       </div>
 
       <div className="p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-info">
-            Video preview &amp; thumbnail
-          </span>
-          <div className="flex items-center gap-2">
-            <label className="mr-2 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-              <Checkbox
-                checked={activeVideo.completed}
-                onCheckedChange={(checked) => onToggleComplete(activeVideo.id, checked === true)}
-              />
-              Watched
-            </label>
-            <Button variant="secondary" size="sm" onClick={() => setPlaying((p) => !p)}>
-              <Tv className="size-4" />
-              {playing ? "Show Thumbnail" : "Embed Video Player"}
-            </Button>
-            <Button variant="secondary" size="sm" asChild>
-              <a href={watchUrl(activeVideo.youtubeId)} target="_blank" rel="noreferrer">
-                <ExternalLink className="size-4" />
-                Open on YouTube
-              </a>
-            </Button>
-          </div>
-        </div>
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+          <div className="min-w-0 flex-1">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-info">
+                Video preview &amp; thumbnail
+              </span>
+              <div className="flex items-center gap-2">
+                <label className="mr-2 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+                  <Checkbox
+                    checked={activeVideo.completed}
+                    onCheckedChange={(checked) => onToggleComplete(activeVideo.id, checked === true)}
+                  />
+                  Watched
+                </label>
+                <Button variant="secondary" size="sm" onClick={() => setPlaying((p) => !p)}>
+                  <Tv className="size-4" />
+                  {playing ? "Show Thumbnail" : "Embed Video Player"}
+                </Button>
+                <Button variant="secondary" size="sm" asChild>
+                  <a href={watchUrl(activeVideo.youtubeId)} target="_blank" rel="noreferrer">
+                    <ExternalLink className="size-4" />
+                    Open on YouTube
+                  </a>
+                </Button>
+              </div>
+            </div>
 
-        <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-border bg-secondary">
-          {playing && embed ? (
-            <iframe
-              src={embed}
-              title={activeVideo.title}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture"
-              allowFullScreen
-              className="size-full"
-            />
-          ) : (
-            <button
-              type="button"
-              onClick={() => embed && setPlaying(true)}
-              className="group relative size-full"
-            >
-              {thumbnailUrl(activeVideo.youtubeId) ? (
-                <img
-                  src={thumbnailUrl(activeVideo.youtubeId)!}
-                  alt={activeVideo.title}
-                  className="size-full object-cover"
+            <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-border bg-secondary">
+              {playing && embed ? (
+                <iframe
+                  src={embed}
+                  title={activeVideo.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  className="size-full"
                 />
               ) : (
-                <div className="flex size-full items-center justify-center text-muted-foreground">
-                  No thumbnail available
-                </div>
+                <button
+                  type="button"
+                  onClick={() => embed && setPlaying(true)}
+                  className="group relative size-full"
+                >
+                  {thumbnailUrl(activeVideo.youtubeId) ? (
+                    <img
+                      src={thumbnailUrl(activeVideo.youtubeId)!}
+                      alt={activeVideo.title}
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex size-full items-center justify-center text-muted-foreground">
+                      No thumbnail available
+                    </div>
+                  )}
+                  <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/20 transition group-hover:bg-background/35">
+                    <span className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl">
+                      <Play className="size-7 fill-current" />
+                    </span>
+                    <span className="rounded-full bg-background/80 px-3 py-1 text-xs text-foreground">
+                      Click to start interactive lecture player
+                    </span>
+                  </span>
+                </button>
               )}
-              <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/20 transition group-hover:bg-background/35">
-                <span className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl">
-                  <Play className="size-7 fill-current" />
+            </div>
+          </div>
+
+          {isPlaylist ? (
+            <aside className="hidden w-[360px] shrink-0 flex-col overflow-hidden rounded-lg border border-border bg-secondary/30 lg:flex">
+              <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                <span className="truncate text-sm font-semibold">
+                  {workspace.title || "Course Modules"}
                 </span>
-                <span className="rounded-full bg-background/80 px-3 py-1 text-xs text-foreground">
-                  Click to start interactive lecture player
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {index + 1} / {videos.length}
                 </span>
-              </span>
-            </button>
-          )}
+              </div>
+              <div className="max-h-[26rem] overflow-y-auto">
+                {videos.map((video, i) => (
+                  <button
+                    key={video.id}
+                    type="button"
+                    onClick={() => pick(video.id)}
+                    className={cn(
+                      "flex w-full items-start gap-3 px-3 py-2 text-left transition hover:bg-secondary/70",
+                      video.id === activeVideo.id && "bg-primary/10 hover:bg-primary/15",
+                    )}
+                  >
+                    <span className="w-4 shrink-0 pt-6 text-center text-xs text-muted-foreground">
+                      {video.id === activeVideo.id ? (
+                        <Play className="size-3 fill-primary text-primary" />
+                      ) : (
+                        i + 1
+                      )}
+                    </span>
+                    <span className="relative block aspect-video w-28 shrink-0 overflow-hidden rounded-md">
+                      {thumbnailUrl(video.youtubeId, "mq") ? (
+                        <img
+                          src={thumbnailUrl(video.youtubeId, "mq")!}
+                          alt=""
+                          className="size-full object-cover"
+                        />
+                      ) : null}
+                      <span className="absolute bottom-1 right-1 rounded bg-background/85 px-1 py-0.5 font-mono text-[10px]">
+                        {formatDuration(video.durationSeconds)}
+                      </span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={cn(
+                          "block truncate text-sm leading-snug",
+                          video.id === activeVideo.id && "font-semibold text-primary",
+                        )}
+                      >
+                        {video.title}
+                      </span>
+                      <span className="mt-1 block truncate text-xs text-muted-foreground">
+                        {video.channel ?? ""}
+                        {video.completed ? (
+                          <span className="ml-1 font-medium text-success">• Watched</span>
+                        ) : null}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </aside>
+          ) : null}
         </div>
 
-        {videos.length > 1 ? (
-          <div className="mt-6">
+        {isPlaylist ? (
+          <div className="mt-5 lg:hidden">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-sm text-muted-foreground">
                 Course Modules ({videos.length} Videos)
               </span>
-              <span className="text-xs text-info">Click any video to switch</span>
+              <span className="text-xs text-info">Scroll sideways, tap to switch</span>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {videos.map((video, i) => (
-                <button
-                  key={video.id}
-                  type="button"
-                  onClick={() => {
-                    setPlaying(false);
-                    onSelect(video.id);
-                  }}
-                  className={cn(
-                    "overflow-hidden rounded-lg border bg-secondary/60 text-left transition hover:border-primary/60",
-                    video.id === activeVideo.id ? "border-primary" : "border-border",
-                  )}
-                >
-                  <span className="relative block aspect-video w-full overflow-hidden">
-                    {thumbnailUrl(video.youtubeId, "mq") ? (
-                      <img
-                        src={thumbnailUrl(video.youtubeId, "mq")!}
-                        alt=""
-                        className="size-full object-cover"
-                      />
-                    ) : null}
-                    <span className="absolute bottom-1 right-1 rounded bg-background/85 px-1.5 py-0.5 font-mono text-[10px]">
-                      {formatDuration(video.durationSeconds)}
-                    </span>
-                    {video.completed ? (
-                      <span className="absolute left-1 top-1 rounded bg-success/90 px-1.5 py-0.5 text-[10px] font-semibold text-background">
-                        Watched
+            <div className="-mx-5 overflow-x-auto px-5 pb-2">
+              <div className="flex w-max gap-3">
+                {videos.map((video, i) => (
+                  <button
+                    key={video.id}
+                    type="button"
+                    onClick={() => pick(video.id)}
+                    className={cn(
+                      "w-44 overflow-hidden rounded-lg border bg-secondary/60 text-left transition hover:border-primary/60",
+                      video.id === activeVideo.id ? "border-primary" : "border-border",
+                    )}
+                  >
+                    <span className="relative block aspect-video w-full overflow-hidden">
+                      {thumbnailUrl(video.youtubeId, "mq") ? (
+                        <img
+                          src={thumbnailUrl(video.youtubeId, "mq")!}
+                          alt=""
+                          className="size-full object-cover"
+                        />
+                      ) : null}
+                      <span className="absolute bottom-1 right-1 rounded bg-background/85 px-1.5 py-0.5 font-mono text-[10px]">
+                        {formatDuration(video.durationSeconds)}
                       </span>
-                    ) : null}
-                  </span>
-                  <span className="block px-2 py-2 text-xs leading-snug">
-                    #{i + 1} {video.title.length > 58 ? `${video.title.slice(0, 58)}…` : video.title}
-                  </span>
-                </button>
-              ))}
+                      {video.completed ? (
+                        <span className="absolute left-1 top-1 rounded bg-success/90 px-1.5 py-0.5 text-[10px] font-semibold text-background">
+                          Watched
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="block px-2 py-2 text-xs leading-snug">
+                      #{i + 1} {video.title.length > 58 ? `${video.title.slice(0, 58)}…` : video.title}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         ) : null}
