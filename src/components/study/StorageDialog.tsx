@@ -47,26 +47,18 @@ function buildSetupDoc(sql: string, dark: boolean): string {
     "Get your key: in Project Settings, open \u201CAPI Keys\u201D and copy the \u201CPublishable key\u201D (it starts with sb_publishable_). Older projects call it the \u201Canon\u201D key \u2014 also fine. Never use the one called \u201Csecret\u201D or \u201Cservice_role\u201D \u2014 that one must stay private.",
     "Paste the URL and the key into the two boxes on the left, press \u201CSave destination\u201D, then \u201CSync now\u201D.",
   ];
-  const stepTwoButtons = `
-    <span class="step2-actions">
-      <button id="toggle" type="button" aria-expanded="false">Setup Script \u25B8</button>
-      <button id="copy" type="button">Copy script</button>
-    </span>`;
   const scriptBox = `
     <div class="script" id="script">
-      <div class="script-head">
-        <span>SETUP SCRIPT</span>
-        <button id="copy2" type="button">Copy script</button>
+      <button id="toggle" type="button" class="script-head" aria-expanded="false"
+        title="Click to show or hide the setup script">
+        <span class="script-title"><span class="chev" id="chev">\u25B8</span> SETUP SCRIPT</span>
+        <span id="copy" type="button" class="copy-btn" role="button">Copy script</span>
+      </button>
+      <div class="script-body">
+        <pre id="sql">${escapeHtml(sql)}</pre>
       </div>
-      <pre id="sql">${escapeHtml(sql)}</pre>
     </div>`;
-  const renderedSteps = steps
-    .map((step, index) =>
-      index === 1
-        ? `<li class="step2"><div class="step2-row"><span class="step2-text">${escapeHtml(step)}</span>${stepTwoButtons}</div>${scriptBox}</li>`
-        : `<li>${escapeHtml(step)}</li>`,
-    )
-    .join("");
+  const renderedSteps = steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     body { margin: 0; padding: 14px 16px; background: ${bg}; color: ${text};
       font-family: Manrope, ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 1.55; }
