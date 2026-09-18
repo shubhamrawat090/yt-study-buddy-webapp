@@ -103,7 +103,7 @@ function Index() {
             />
           </div>
 
-        {!authReady || cloudLoading ? (
+        {!hydrated ? (
           <div className="rounded-lg border border-border/80 bg-card/70 p-10 text-center text-sm text-muted-foreground backdrop-blur-md">
             Loading your workspace…
           </div>
