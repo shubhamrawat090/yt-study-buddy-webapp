@@ -35,7 +35,6 @@ Open **AI settings** in the header (the button showing the current AI status):
 | --- | --- | --- |
 | **Built-in AI** (default) | Normal use — nothing to configure | None |
 | **Your Gemini key** | You want to use your own Google AI Studio key | Paste the key; it is kept in your browser only and never exported |
-| **Mock AI** | Offline demos and testing | Toggle "Mock AI" on — notes are generated locally and deterministically |
 
 ## Testing it by hand
 
@@ -43,7 +42,7 @@ Open **AI settings** in the header (the button showing the current AI status):
 2. Click any module card to switch videos; use **Previous / Next Video** to move through the course.
 3. In *Study Plan*, change playback speed and daily minutes and watch the estimates update. Set a target date to see the required daily study time.
 4. In *Lecture Transcript*, click **Generate Transcript** on a real video with captions, or paste any text.
-5. Turn on **Mock AI**, choose a format, and click **Generate Study Notes** — this works with no network and always returns the same output for the same transcript, which makes it easy to verify.
+5. Choose a note format and click **Generate Study Notes**.
 6. Click **Save notes**, then reload the page — the notes, videos and progress are still there.
 7. Click **Export JSON backup**, then **Reset workspace**, then **Import backup** and confirm the preview counts match what you exported.
 
