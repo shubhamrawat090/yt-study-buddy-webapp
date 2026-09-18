@@ -74,14 +74,15 @@ function buildSetupDoc(sql: string, dark: boolean): string {
     ol { margin: 0 0 12px; padding-left: 20px; }
     li { margin-bottom: 5px; color: ${text}; }
     li::marker { color: ${accent}; font-weight: 700; }
-    li.step2 { display: flex; align-items: flex-start; gap: 10px; }
+    li.step2 { display: block; }
+    .step2-row { display: flex; align-items: flex-start; gap: 10px; }
     .step2-text { flex: 1; min-width: 0; }
     .step2-actions { display: flex; gap: 6px; flex-shrink: 0; padding-top: 1px; }
     button { border: 1px solid ${accent}; border-radius: 6px; padding: 3px 9px; font-size: 11px; font-weight: 700;
       cursor: pointer; white-space: nowrap; background: transparent; color: ${accent}; }
     button:hover { background: ${accent}; color: #fff; }
-    button.copied, button#copy.copied { border-color: ${muted}; color: ${muted}; cursor: default; background: transparent; }
-    .script { display: none; margin: 8px 0 10px; border: 1px solid ${border}; border-radius: 8px;
+    button.copied { border-color: ${muted}; color: ${muted}; cursor: default; background: transparent; }
+    .script { display: none; margin: 8px 0 4px; border: 1px solid ${border}; border-radius: 8px;
       background: ${surface}; overflow: hidden; }
     .script.open { display: block; }
     .script-head { display: flex; align-items: center; justify-content: space-between;
