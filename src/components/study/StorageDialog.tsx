@@ -68,7 +68,8 @@ function buildSetupDoc(sql: string, dark: boolean): string {
       font-family: Manrope, ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 1.55; }
     h3 { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.01em; }
     ol { margin: 0 0 12px; padding-left: 20px; }
-    li { margin-bottom: 5px; color: ${text}; }
+    li { margin-bottom: 12px; padding-right: 4px; color: ${text}; }
+    li:last-child { margin-bottom: 2px; }
     li::marker { color: ${accent}; font-weight: 700; }
     li strong { color: ${accent}; font-weight: 700; }
     li code { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px;
