@@ -29,7 +29,7 @@ export class LocalStoragePersistenceProvider implements PersistenceProvider {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return createEmptyData();
       const parsed = JSON.parse(raw) as StudyBuddyData;
-      return normalize(parsed);
+      return normalizeData(parsed);
     } catch {
       return createEmptyData();
     }
@@ -48,7 +48,7 @@ export class LocalStoragePersistenceProvider implements PersistenceProvider {
 
 export const persistence: PersistenceProvider = new LocalStoragePersistenceProvider();
 
-function normalize(data: Partial<StudyBuddyData>): StudyBuddyData {
+export function normalizeData(data: Partial<StudyBuddyData>): StudyBuddyData {
   const empty = createEmptyData();
   if (!data || typeof data !== "object" || !data.workspace) return empty;
   return {
@@ -62,6 +62,11 @@ function normalize(data: Partial<StudyBuddyData>): StudyBuddyData {
     notes: Array.isArray(data.notes) ? data.notes : [],
     preferences: { ...empty.preferences, ...(data.preferences ?? {}) },
   };
+}
+
+/** True when local data is worth offering to migrate into an account. */
+export function hasMigratableData(data: StudyBuddyData): boolean {
+  return data.workspace.videos.length > 0 || data.transcripts.length > 0 || data.notes.length > 0;
 }
 
 export function buildBackup(data: StudyBuddyData): BackupFile {

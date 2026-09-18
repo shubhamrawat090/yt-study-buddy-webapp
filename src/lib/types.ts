@@ -1,4 +1,6 @@
-export type StorageMode = "local" | "sql";
+export type StorageMode = "local" | "cloud";
+
+export type SyncState = "idle" | "loading" | "saving" | "saved" | "error";
 
 export interface StudyVideo {
   id: string;

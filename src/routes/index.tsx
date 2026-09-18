@@ -8,6 +8,8 @@ import { TranscriptPanel } from "@/components/study/TranscriptPanel";
 import { NotesStudio } from "@/components/study/NotesStudio";
 import { BackupPanel } from "@/components/study/BackupPanel";
 import { GeminiKeyDialog } from "@/components/study/GeminiKeyDialog";
+import { AuthDialog } from "@/components/study/AuthDialog";
+import { MigrateDialog } from "@/components/study/MigrateDialog";
 import { StepCard } from "@/components/study/StepCard";
 import { WorkspaceRail } from "@/components/study/WorkspaceRail";
 import { useStudyBuddy } from "@/hooks/use-study-buddy";
@@ -15,7 +17,7 @@ import { useTheme } from "@/hooks/use-theme";
 
 const title = "YT Study-Buddy — Turn YouTube lectures into study notes";
 const description =
-  "Plan a YouTube course, track watch time at any playback speed, pull lecture transcripts, and generate AI study notes — all stored in your browser.";
+  "Plan a YouTube course, track watch time at any playback speed, pull lecture transcripts, and generate AI study notes — synced to your account.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -35,11 +37,20 @@ function Index() {
   const store = useStudyBuddy();
   const { theme, toggleTheme } = useTheme();
   const [keyDialogOpen, setKeyDialogOpen] = useState(false);
+  const [authDialogOpen, setAuthDialogOpen] = useState(false);
 
   const {
     data,
     setData,
-    hydrated,
+    authReady,
+    signedIn,
+    email,
+    mode,
+    syncState,
+    migrationOffer,
+    migrateLocalToCloud,
+    discardLocalMigration,
+    signOut,
     videos,
     activeVideo,
     stats,
@@ -63,6 +74,13 @@ function Index() {
   const transcript = transcriptFor(activeVideo?.id ?? null);
   const notes = notesFor(activeVideo?.id ?? null);
 
+  const cloudLoading = signedIn && syncState === "loading";
+  const migrationCounts = {
+    videoCount: videos.length,
+    transcriptCount: data.transcripts.length,
+    noteCount: data.notes.length,
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <WorkspaceRail />
@@ -73,6 +91,12 @@ function Index() {
           hasKey={Boolean(preferences.geminiKey)}
           theme={theme}
           onToggleTheme={toggleTheme}
+          mode={mode}
+          syncState={syncState}
+          signedIn={signedIn}
+          email={email}
+          onOpenAuth={() => setAuthDialogOpen(true)}
+          onSignOut={() => void signOut()}
         />
 
         <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 md:px-6 lg:px-8">
@@ -85,9 +109,9 @@ function Index() {
             />
           </div>
 
-        {!hydrated ? (
+        {!authReady || cloudLoading ? (
           <div className="rounded-lg border border-border/80 bg-card/70 p-10 text-center text-sm text-muted-foreground backdrop-blur-md">
-            Loading your saved workspace…
+            Loading your workspace…
           </div>
         ) : activeVideo ? (
           <VideoPanel
@@ -137,6 +161,8 @@ function Index() {
                 transcript={transcript?.content ?? ""}
                 notes={notes}
                 geminiKey={preferences.geminiKey}
+                useJobs={signedIn}
+                cloudMode={mode === "cloud"}
                 onOpenKey={() => setKeyDialogOpen(true)}
                 onSave={saveNote}
                 onDelete={deleteNote}
@@ -147,7 +173,9 @@ function Index() {
         <BackupPanel data={data} onImport={setData} />
 
           <p className="pb-6 text-center text-xs text-muted-foreground">
-          All data lives in this browser's local storage. Export a backup before clearing site data.
+          {signedIn
+            ? "Your workspace syncs to your account automatically. Export a backup any time."
+            : "Demo mode: all data lives in this browser's local storage. Sign in to sync it to your account."}
         </p>
         </main>
       </div>
@@ -157,6 +185,14 @@ function Index() {
         onOpenChange={setKeyDialogOpen}
         geminiKey={preferences.geminiKey}
         onSave={(geminiKey) => patchPreferences({ geminiKey })}
+      />
+      <AuthDialog open={authDialogOpen} onOpenChange={setAuthDialogOpen} />
+      <MigrateDialog
+        open={migrationOffer}
+        busy={syncState === "saving"}
+        {...migrationCounts}
+        onMigrate={() => void migrateLocalToCloud()}
+        onDiscard={discardLocalMigration}
       />
     </div>
   );

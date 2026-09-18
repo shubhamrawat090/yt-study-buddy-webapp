@@ -13,13 +13,17 @@
 - [x] Apply selected Zen dashboard redesign with locked navy/off-white/purple palette
 - [x] Verify dark/light and desktop/mobile presentation
 
-## Phase 2 — not started
+## Phase 2 — cloud backend (in progress)
+- [x] Lovable Cloud enabled: PostgreSQL database + email accounts
+- [x] Cloud storage mode: workspace/videos/transcripts/notes tables with per-user access rules
+- [x] Sign in / create account (email + password, confirmation link)
+- [x] First-sign-in migration offer: move local browser data to the account (never deletes the local copy)
+- [x] Debounced auto-save to the cloud + sync status in the header
+- [x] Async note-generation jobs with live status (queued → writing → done)
+- [x] README with run and test instructions
 - [ ] Java 21 / Spring Boot 3 backend mirror (source-only; cannot run here)
-- [ ] PostgreSQL storage mode + migration from local storage
-- [ ] JWT accounts and demo mode
-- [ ] Async note-generation jobs with live status
 - [ ] JUnit / Mockito / Testcontainers test suite
-- [ ] Docker Compose setup
+- [ ] Docker Compose setup for the Java side
 
 ## Blocked on the user
-- Whether to write the Java/Spring Boot backend as source-only files (it cannot run in this environment).
+- Nothing.

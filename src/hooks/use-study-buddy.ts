@@ -1,28 +1,103 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { persistence } from "@/lib/persistence";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { persistence, hasMigratableData, normalizeData } from "@/lib/persistence";
+import { loadStudyData, saveStudyData } from "@/lib/study-data.functions";
 import { createDemoWorkspace, createEmptyData, newId } from "@/lib/demo-data";
+import { useAuthState } from "@/hooks/use-auth-state";
 import type {
   NoteRecord,
   Preferences,
   StudyBuddyData,
   StudyVideo,
+  SyncState,
   TranscriptRecord,
   Workspace,
 } from "@/lib/types";
 import { computeStats } from "@/lib/study-calc";
 
+/**
+ * Single source of truth for the workspace. In "local" mode everything lives
+ * in the browser; in "cloud" mode it syncs (debounced) to the signed-in
+ * account, and a one-time migration moves local data up on first sign-in.
+ */
 export function useStudyBuddy() {
   const [data, setData] = useState<StudyBuddyData>(() => createEmptyData());
-  const [hydrated, setHydrated] = useState(false);
+  const [mode, setMode] = useState<"local" | "cloud">("local");
+  const [syncState, setSyncState] = useState<SyncState>("idle");
+  const [migrationOffer, setMigrationOffer] = useState(false);
+  const { ready: authReady, signedIn, email, signOut } = useAuthState();
 
-  useEffect(() => {
-    setData(persistence.load());
-    setHydrated(true);
-  }, []);
+  const loadCloud = useServerFn(loadStudyData);
+  const saveCloud = useServerFn(saveStudyData);
 
+  // Guards so a stale render never writes over freshly loaded cloud data.
+  const cloudLoadedRef = useRef(false);
+  const skipNextSaveRef = useRef(true);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Decide the storage mode once the session is known.
   useEffect(() => {
-    if (hydrated) persistence.save(data);
-  }, [data, hydrated]);
+    if (!authReady) return;
+    let cancelled = false;
+
+    if (signedIn) {
+      setSyncState("loading");
+      loadCloud()
+        .then((cloud) => {
+          if (cancelled) return;
+          cloudLoadedRef.current = true;
+          skipNextSaveRef.current = true;
+          if (cloud) {
+            setData(normalizeData(cloud));
+            setMigrationOffer(false);
+          } else if (hasMigratableData(persistence.load())) {
+            setMigrationOffer(true);
+          }
+          setMode("cloud");
+          setSyncState("idle");
+        })
+        .catch(() => {
+          if (cancelled) return;
+          cloudLoadedRef.current = false;
+          setMode("local");
+          setData(persistence.load());
+          setSyncState("error");
+        });
+    } else {
+      cloudLoadedRef.current = false;
+      setMode("local");
+      setData(persistence.load());
+      setSyncState("idle");
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, signedIn, loadCloud]);
+
+  // Persist changes: instantly to local storage, debounced to the cloud.
+  useEffect(() => {
+    if (!authReady) return;
+    if (mode === "local") {
+      if (!signedIn) persistence.save(data);
+      return;
+    }
+    if (!cloudLoadedRef.current) return;
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
+      return;
+    }
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => {
+      setSyncState("saving");
+      saveCloud({ data })
+        .then(() => setSyncState("saved"))
+        .catch(() => setSyncState("error"));
+    }, 900);
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, [data, mode, signedIn, authReady, saveCloud]);
 
   const update = useCallback((fn: (draft: StudyBuddyData) => StudyBuddyData) => {
     setData((prev) => fn(prev));
@@ -252,10 +327,46 @@ export function useStudyBuddy() {
     [data.notes],
   );
 
+  /** Copies the browser workspace into the signed-in account. */
+  const migrateLocalToCloud = useCallback(async () => {
+    const local = persistence.load();
+    if (!hasMigratableData(local)) {
+      setMigrationOffer(false);
+      return;
+    }
+    setSyncState("saving");
+    try {
+      await saveCloud({ data: local });
+      cloudLoadedRef.current = true;
+      skipNextSaveRef.current = true;
+      setData(normalizeData(local));
+      setMigrationOffer(false);
+      setSyncState("saved");
+    } catch {
+      setSyncState("error");
+    }
+  }, [saveCloud]);
+
+  /** Ignores the local data and starts the account empty. */
+  const discardLocalMigration = useCallback(() => {
+    setMigrationOffer(false);
+    cloudLoadedRef.current = true;
+    skipNextSaveRef.current = true;
+    setData(createEmptyData());
+  }, []);
+
   return {
     data,
     setData,
-    hydrated,
+    authReady,
+    signedIn,
+    email,
+    mode,
+    syncState,
+    migrationOffer,
+    migrateLocalToCloud,
+    discardLocalMigration,
+    signOut,
     videos,
     activeVideo,
     stats,

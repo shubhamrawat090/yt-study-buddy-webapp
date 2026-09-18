@@ -1,0 +1,1 @@
+alter table public.workspaces add column if not exists active_video_id text;
