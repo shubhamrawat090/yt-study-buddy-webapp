@@ -1,0 +1,72 @@
+# Frontend / backend separation + switchable backend
+
+## The one constraint
+
+This project runs on Lovable's hosting, which requires `package.json`, `vite.config.ts` and
+`src/` to stay at the repo root. It also auto-generates files inside `src/integrations/`.
+If `src/` moves into `/frontend`, the app stops building here and cloud features stop
+regenerating. So the app source cannot physically move.
+
+What I can do instead: make the separation explicit and give you the exact three-folder
+layout for everything that *is* movable, plus a clearly documented rule for the frontend.
+
+## Proposed layout
+
+```text
+/                   Lovable-hosted app shell (config files only, cannot move)
+/frontend/          -> README pointing at src/, which is 100% frontend code
+/backend/js/        Standalone Node + Express + TypeScript backend (runnable: npm start)
+/backend/java/      Spring Boot 3 / Java 21 backend (runnable: mvn spring-boot:run)
+/shared/            Types + prompt/study-plan logic used by the app and the JS backend
+```
+
+Inside `src/` the split becomes strict:
+- `src/components`, `src/hooks`, `src/routes`, `src/styles.css` — frontend only.
+- `src/lib/*.functions.ts` and `src/lib/*.server.ts` — the built-in (default) backend;
+  these become thin routers that either do the work inline or forward to your chosen backend.
+
+## Switching backends
+
+One setting decides where server work goes, stored with your other settings and
+editable from the storage/settings panel in the header:
+
+| Mode | Where requests go |
+|---|---|
+| `builtin` (default) | Lovable's own server functions — what you use today, nothing to run |
+| `js` | `http://localhost:4000` — the Node backend in `/backend/js` |
+| `java` | `http://localhost:8081` — the Spring Boot backend in `/backend/java` |
+
+The app calls one small client (`src/lib/api-client.ts`). In `builtin` mode it calls the
+existing server functions; in `js`/`java` mode it calls the same endpoint names over HTTP
+against the base URL you set. Both external backends expose an identical REST contract:
+
+```text
+POST /api/notes            generate study notes
+POST /api/notes/jobs       create async note job
+GET  /api/notes/jobs/:id   poll job status
+GET  /api/youtube/playlist fetch playlist items
+GET  /api/youtube/transcript
+GET  /api/state            load saved workspace
+PUT  /api/state            save workspace
+GET  /api/health
+```
+
+If the selected backend is unreachable, the app shows a clear message and keeps working
+from local storage — nothing breaks offline.
+
+## What gets built
+
+1. `/shared` — study-plan maths, note-format prompts, and the workspace types, published
+   as a plain TS folder both the app and the JS backend import.
+2. `/backend/js` — Express server implementing the contract above, Postgres optional
+   (falls back to a JSON file), `.env.example`, tests with Vitest, own README.
+3. `/backend/java` — Spring Boot 3 / Java 21: entities, repositories, services,
+   controllers mirroring the same contract, JUnit 5 + Mockito tests, `docker-compose.yml`
+   for Postgres, and a README with the no-Docker path.
+4. `src/lib/api-client.ts` + a **Backend** section in the settings panel to pick the mode
+   and base URL, with a "Test connection" button.
+5. `/frontend/README.md` and an updated root README explaining the layout and how to run
+   each piece.
+
+Neither external backend runs on this platform — they are yours to run locally. The app
+keeps working exactly as it does now on the default `builtin` mode.
