@@ -10,7 +10,7 @@ const destinations = [
 ];
 
 function useActiveSection(): [string, (id: string) => void] {
-  const [activeId, setActiveId] = useState<string>(destinations[0].id);
+  const [activeId, setActiveId] = useState<string>("source");
 
   useEffect(() => {
     const sections = destinations
