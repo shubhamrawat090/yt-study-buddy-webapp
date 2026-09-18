@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
+  ArrowLeft,
   Check,
   Cloud,
   Download,
@@ -64,6 +65,7 @@ function buildSetupDoc(sql: string, dark: boolean): string {
       .map((step) => `<li>${step}</li>`)
       .join("");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
+    html { overflow-y: auto; }
     body { margin: 0; padding: 14px 16px; background: ${bg}; color: ${text};
       font-family: Manrope, ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 1.55; }
     h3 { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.01em; }
@@ -220,7 +222,17 @@ export function StorageDialog({
         typeof event.data.height === "number" &&
         event.data.height > 0
       ) {
-        setStepsHeight(Math.ceil(event.data.height));
+        // Fit the panel to its content, but never let the outer dialog grow
+        // past its height cap — a real overflow scrolls inside the panel.
+        const frame = stepsFrameRef.current;
+        const dialog = frame?.closest('[role="dialog"]');
+        let next = Math.ceil(event.data.height) + 4;
+        if (frame && dialog) {
+          const usedElsewhere = dialog.scrollHeight - frame.offsetHeight;
+          const budget = Math.floor(window.innerHeight * 0.85) - usedElsewhere - 2;
+          next = Math.min(next, Math.max(160, budget));
+        }
+        setStepsHeight(next);
       }
     };
     window.addEventListener("message", onMessage);
@@ -263,6 +275,20 @@ export function StorageDialog({
 
   const busy = syncState === "loading" || syncState === "saving";
 
+  const stepsFrame = remote.target === "custom" ? (
+    <iframe
+      ref={stepsFrameRef}
+      title="How to set up your own database"
+      srcDoc={buildSetupDoc(
+        CUSTOM_SETUP_SQL,
+        typeof document !== "undefined" &&
+          document.documentElement.classList.contains("dark"),
+      )}
+      style={{ height: stepsHeight }}
+      className="w-full rounded-md border border-border bg-background transition-[height] duration-200"
+    />
+  ) : null;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
@@ -274,6 +300,17 @@ export function StorageDialog({
           </DialogDescription>
         </DialogHeader>
 
+        {showSteps && remote.target === "custom" ? (
+          <div className="space-y-3">
+            {stepsFrame}
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" onClick={() => setShowSteps(false)}>
+                <ArrowLeft className="mr-1.5 size-3.5" /> Back to settings
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
         <div className="space-y-3">
           {OPTIONS.map((option) => {
             const Icon = option.icon;
@@ -354,19 +391,7 @@ export function StorageDialog({
                 Save destination
               </Button>
             </div>
-            {showSteps ? (
-              <iframe
-                ref={stepsFrameRef}
-                title="How to set up your own database"
-                srcDoc={buildSetupDoc(
-                  CUSTOM_SETUP_SQL,
-                  typeof document !== "undefined" &&
-                    document.documentElement.classList.contains("dark"),
-                )}
-                style={{ height: stepsHeight }}
-                className="w-full rounded-md border border-border bg-background transition-[height] duration-200"
-              />
-            ) : null}
+            {showSteps ? stepsFrame : null}
             <p className="text-xs text-muted-foreground">
               Your URL and key stay in this browser only.
             </p>
@@ -434,6 +459,8 @@ export function StorageDialog({
             />
           </div>
         </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
