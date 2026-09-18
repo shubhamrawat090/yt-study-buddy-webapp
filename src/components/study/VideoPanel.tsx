@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { embedUrl, thumbnailUrl, watchUrl } from "@/lib/youtube";
+import { embedUrl, openExternalUrl, thumbnailUrl, watchUrl } from "@/lib/youtube";
 import { formatDuration } from "@/lib/study-calc";
 import type { StudyVideo, Workspace } from "@/lib/types";
 
@@ -161,11 +161,13 @@ export function VideoPanel({
                   <Tv className="size-4" />
                   {playing ? "Show Thumbnail" : "Embed Video Player"}
                 </Button>
-                <Button variant="secondary" size="sm" asChild>
-                  <a href={watchUrl(activeVideo.youtubeId)} target="_blank" rel="noreferrer">
-                    <ExternalLink className="size-4" />
-                    Open on YouTube
-                  </a>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => openExternalUrl(watchUrl(activeVideo.youtubeId))}
+                >
+                  <ExternalLink className="size-4" />
+                  Open on YouTube
                 </Button>
               </div>
             </div>
