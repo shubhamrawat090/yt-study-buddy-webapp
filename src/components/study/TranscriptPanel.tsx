@@ -44,6 +44,10 @@ export function TranscriptPanel({ step, video, transcript, onSave }: TranscriptP
     setLoading(true);
     try {
       const result = await runFetch({ data: { youtubeId: video.youtubeId } });
+      if (result.error || !result.content) {
+        toast.error(result.error ?? "Could not extract the transcript.");
+        return;
+      }
       setText(result.content);
       persist(result.content, "youtube");
       toast.success(
