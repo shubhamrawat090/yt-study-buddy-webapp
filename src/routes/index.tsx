@@ -167,9 +167,9 @@ function Index() {
         <BackupPanel data={data} onImport={setData} />
 
           <p className="pb-6 text-center text-xs text-muted-foreground">
-          {signedIn
-            ? "Your workspace syncs to your account automatically. Export a backup any time."
-            : "Demo mode: all data lives in this browser's local storage. Sign in to sync it to your account."}
+          {target === "none"
+            ? "Everything is saved in this browser and works offline. Open the storage button to add a backup."
+            : "Saved in this browser and backed up in the background. Open the storage button to sync or change destination."}
         </p>
         </main>
       </div>
@@ -181,12 +181,23 @@ function Index() {
         onSave={(geminiKey) => patchPreferences({ geminiKey })}
       />
       <AuthDialog open={authDialogOpen} onOpenChange={setAuthDialogOpen} />
-      <MigrateDialog
-        open={migrationOffer}
-        busy={syncState === "saving"}
-        {...migrationCounts}
-        onMigrate={() => void migrateLocalToCloud()}
-        onDiscard={discardLocalMigration}
+      <StorageDialog
+        open={storageDialogOpen}
+        onOpenChange={setStorageDialogOpen}
+        remote={remote}
+        onChangeRemote={setRemote}
+        target={target}
+        syncState={syncState}
+        syncError={syncError}
+        lastSyncedAt={lastSyncedAt}
+        online={online}
+        signedIn={signedIn}
+        email={email}
+        onOpenAuth={() => setAuthDialogOpen(true)}
+        onSignOut={() => void signOut()}
+        onSyncNow={() => void syncNow()}
+        data={data}
+        onImport={setData}
       />
     </div>
   );
