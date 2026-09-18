@@ -98,28 +98,31 @@ export function AppHeader({
             </Tooltip>
           </TooltipProvider>
 
-          {mode === "cloud" ? (
-            <Badge
-              variant="outline"
-              className="hidden gap-1.5 border-border py-1.5 text-muted-foreground sm:flex"
-              aria-live="polite"
-            >
-              {syncState === "saving" ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Cloud className="size-3.5" />
-              )}
-              {SYNC_LABEL[syncState]}
-            </Badge>
-          ) : (
-            <Badge
-              variant="outline"
-              className="hidden gap-1.5 border-border py-1.5 text-muted-foreground sm:flex"
-            >
-              <HardDrive className="size-3.5" />
-              Demo mode — this browser only
-            </Badge>
-          )}
+          <TooltipProvider delayDuration={300}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onOpenStorage}
+                  className="gap-1.5 text-muted-foreground"
+                  aria-live="polite"
+                >
+                  {syncState === "saving" || syncState === "loading" ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : target === "none" ? (
+                    <HardDrive className="size-3.5" />
+                  ) : (
+                    <Cloud className="size-3.5" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {target === "none" ? "Saved in this browser" : SYNC_LABEL[syncState]}
+                  </span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Storage &amp; backup settings</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
 
           <Button variant="secondary" size="sm" onClick={onLoadDemo}>
             <Sparkles className="size-4" />
@@ -138,29 +141,6 @@ export function AppHeader({
               {hasKey ? "Gemini Key Connected" : "Built-in AI"}
             </span>
           </Button>
-
-          {signedIn ? (
-            <TooltipProvider delayDuration={300}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={onSignOut}
-                    aria-label="Sign out"
-                  >
-                    <LogOut className="size-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Sign out {email ?? ""}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          ) : (
-            <Button size="sm" onClick={onOpenAuth}>
-              <LogIn className="size-4" />
-              Sign in
-            </Button>
-          )}
         </div>
       </div>
     </header>
