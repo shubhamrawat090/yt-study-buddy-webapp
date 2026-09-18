@@ -7,6 +7,11 @@ import { Input } from "@/components/ui/input";
 import { StepCard } from "./StepCard";
 import { parseYoutubeLink } from "@/lib/youtube";
 import { fetchPlaylistVideos, fetchVideoMeta } from "@/lib/youtube.functions";
+import { BACKEND_LANG } from "@/lib/backend-config";
+import {
+  fetchPlaylist as fetchPlaylistFromJava,
+  fetchVideoMeta as fetchVideoMetaFromJava,
+} from "@/lib/api-client";
 import type { Workspace } from "@/lib/types";
 
 interface SourcePanelProps {
@@ -42,7 +47,9 @@ export function SourcePanel({
     if (parsed.playlistId) {
       setLoading(true);
       try {
-        const playlist = await runPlaylist({ data: { playlistId: parsed.playlistId } });
+        const playlist = BACKEND_LANG === "java"
+          ? await fetchPlaylistFromJava(parsed.playlistId)
+          : await runPlaylist({ data: { playlistId: parsed.playlistId } });
         onReplaceVideos(
           playlist.items.map((item) => ({
             title: item.title,
@@ -73,12 +80,16 @@ export function SourcePanel({
     }
     setLoading(true);
     try {
-      const meta = await runMeta({ data: { youtubeId: parsed.videoId! } });
+      const videoId = parsed.videoId;
+      if (!videoId) return;
+      const meta = BACKEND_LANG === "java"
+        ? await fetchVideoMetaFromJava(videoId)
+        : await runMeta({ data: { youtubeId: videoId } });
       onReplaceVideos([
         {
           title: meta.title ?? "Untitled lecture",
           url: url.trim(),
-          youtubeId: parsed.videoId,
+          youtubeId: videoId,
           durationSeconds: 600,
           ...(meta.channel ? { channel: meta.channel } : {}),
         },

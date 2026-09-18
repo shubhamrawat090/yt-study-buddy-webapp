@@ -29,7 +29,6 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { CUSTOM_SETUP_SQL } from "@/lib/custom-remote";
-import { backendInfo, pingBackend } from "@/lib/api-client";
 import { buildBackup, downloadFile, normalizeData } from "@/lib/persistence";
 import type { RemoteConfig, RemoteTarget, StudyBuddyData, SyncState } from "@/lib/types";
 
@@ -224,8 +223,6 @@ export function StorageDialog({
   const [showUrl, setShowUrl] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
-  const [pinging, setPinging] = useState(false);
-  const [backendReachable, setBackendReachable] = useState<boolean | null>(null);
 
 
   // Saved values load from local storage after mount, so refill the boxes
@@ -493,47 +490,6 @@ export function StorageDialog({
             <HardDrive className="size-3.5" /> Saved in this browser
           </Badge>
         )}
-
-        <div className="space-y-2 rounded-lg border border-border p-3">
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-sm font-medium">
-                <Server className="mr-1.5 inline size-3.5" />
-                Active backend: {backendInfo.label}
-              </p>
-              <p className="break-words text-xs text-muted-foreground">
-                {backendInfo.url} — change it with BACKEND_FRAMEWORK_LANG in .env (js or java)
-              </p>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={pinging}
-              onClick={() => {
-                setPinging(true);
-                void pingBackend()
-                  .then((result) => {
-                    setBackendReachable(result.ok);
-                    if (result.ok) toast.success(`Connected to the ${backendInfo.label} backend.`);
-                    else toast.error(result.error ?? "That backend isn't running.");
-                  })
-                  .finally(() => setPinging(false));
-              }}
-            >
-              {pinging ? (
-                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-              ) : (
-                <RefreshCw className="mr-1.5 size-3.5" />
-              )}
-              Test connection
-            </Button>
-          </div>
-          {backendReachable === false ? (
-            <p className="text-xs text-muted-foreground">
-              Not running — the app keeps working from this browser.
-            </p>
-          ) : null}
-        </div>
 
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           <p className="text-xs text-muted-foreground">Or keep a copy as a JSON file</p>

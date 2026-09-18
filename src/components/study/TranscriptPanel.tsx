@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StepCard } from "./StepCard";
 import { fetchTranscript } from "@/lib/youtube.functions";
+import { BACKEND_LANG } from "@/lib/backend-config";
+import { fetchTranscript as fetchTranscriptFromJava } from "@/lib/api-client";
 import { downloadFile } from "@/lib/persistence";
 import type { StudyVideo, TranscriptRecord } from "@/lib/types";
 
@@ -43,7 +45,9 @@ export function TranscriptPanel({ step, video, transcript, onSave }: TranscriptP
     }
     setLoading(true);
     try {
-      const result = await runFetch({ data: { youtubeId: video.youtubeId } });
+      const result = BACKEND_LANG === "java"
+        ? await fetchTranscriptFromJava(video.youtubeId)
+        : await runFetch({ data: { youtubeId: video.youtubeId } });
       if (result.error || !result.content) {
         toast.error(result.error ?? "Could not extract the transcript.");
         return;

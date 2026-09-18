@@ -1,7 +1,9 @@
 # /backend/java — Spring Boot 3 / Java 21 backend
 
+For a beginner-friendly start-to-finish guide, read [`../../JAVA_LOCAL_SETUP.md`](../../JAVA_LOCAL_SETUP.md).
+
 Same REST contract as `/backend/js`. Only one backend runs at a time — pick it with
-`BACKEND_FRAMEWORK_LANG=java` in the project root `.env`.
+`VITE_BACKEND_FRAMEWORK_LANG=java` in the project root `.env.local`.
 
 ## Run without Docker
 
@@ -34,12 +36,10 @@ That starts Postgres and the backend together on port 8081.
 
 ## Point the app at it
 
-In the project root `.env`:
+In the project root `.env.local`:
 
 ```dotenv
-BACKEND_FRAMEWORK_LANG=java
 VITE_BACKEND_FRAMEWORK_LANG=java
-BACKEND_JAVA_URL=http://localhost:8081
 VITE_BACKEND_JAVA_URL=http://localhost:8081
 ```
 
