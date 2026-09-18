@@ -21,6 +21,12 @@ export interface Transcript {
   message?: string;
   /** Upstream HTTP status when one response determined the outcome. */
   httpStatus?: number;
+  /**
+   * Short, safe, non-sensitive diagnostic identifier (e.g. "DNS_FAILURE",
+   * "YOUTUBE_HTTP_429"). Contains no URLs, keys, or server internals, so it is
+   * safe to surface in the application response for debugging.
+   */
+  diagnostic?: string;
   /** Backward-compatible display field for older clients. */
   error?: string;
 }
