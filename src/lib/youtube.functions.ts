@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { YouTubeTranscriptProvider } from "../../shared/youtube-transcript-provider";
+import { YoutubeTranscriptLibProvider } from "../../shared/youtube-transcript-lib-provider";
 import type { Transcript } from "../../shared/transcript";
 
 const VideoIdInput = z.object({ youtubeId: z.string().max(200) });
@@ -114,7 +114,7 @@ function decodeJsonText(raw: string): string {
   }
 }
 
-const transcriptProvider = new YouTubeTranscriptProvider();
+const transcriptProvider = new YoutubeTranscriptLibProvider();
 
 /** Fetches captions server-side through the provider-independent transcript layer. */
 export const fetchTranscript = createServerFn({ method: "POST" })

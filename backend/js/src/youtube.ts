@@ -2,7 +2,7 @@ import type {
   PlaylistItem,
   PlaylistResponse,
 } from "../../../shared/types.js";
-import { YouTubeTranscriptProvider } from "../../../shared/youtube-transcript-provider.js";
+import { YoutubeTranscriptLibProvider } from "../../../shared/youtube-transcript-lib-provider.js";
 import type { Transcript } from "../../../shared/transcript.js";
 
 const BROWSER_UA =
@@ -91,7 +91,7 @@ function decodeJsonText(raw: string): string {
   }
 }
 
-const transcriptProvider = new YouTubeTranscriptProvider();
+const transcriptProvider = new YoutubeTranscriptLibProvider();
 
 export async function fetchTranscript(youtubeId: string): Promise<Transcript> {
   return transcriptProvider.getTranscript(youtubeId);
