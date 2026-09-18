@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import {
   PLAYBACK_SPEEDS,
   dailyMinutesForTarget,
+  formatCalendarDate,
   formatMinutes,
   formatLongDuration,
   projectedFinishDate,
@@ -45,8 +46,8 @@ export function StudyPlanPanel({ workspace, stats, onPatch, onMarkAll }: StudyPl
                 s === speed ? "border-primary bg-primary/10" : "border-border bg-secondary/40",
               )}
             >
-              <div className="text-sm font-semibold">{s}x</div>
-              <div className="mt-1 text-xs text-muted-foreground">
+              <div className={cn("text-sm font-bold", s === speed && "text-primary")}>{s}x</div>
+              <div className={cn("mt-1 text-xs font-medium", s === speed ? "text-foreground" : "text-muted-foreground")}>
                 {formatLongDuration(watchTimeAtSpeed(stats.totalSeconds, s))}
               </div>
             </button>
@@ -62,11 +63,17 @@ export function StudyPlanPanel({ workspace, stats, onPatch, onMarkAll }: StudyPl
           </div>
           <Progress value={stats.completionPercent} />
           <div className="flex flex-wrap gap-x-6 gap-y-1 pt-1 text-xs text-muted-foreground">
-            <span>Total: {formatLongDuration(stats.totalSeconds)}</span>
-            <span>Watched: {formatLongDuration(stats.watchedSeconds)}</span>
             <span>
-              Remaining at {speed}x:{" "}
-              {formatLongDuration(watchTimeAtSpeed(stats.remainingSeconds, speed))}
+              Total: <strong className="font-semibold text-foreground">{formatLongDuration(stats.totalSeconds)}</strong>
+            </span>
+            <span>
+              Watched: <strong className="font-semibold text-foreground">{formatLongDuration(stats.watchedSeconds)}</strong>
+            </span>
+            <span>
+              Remaining at <strong className="font-semibold text-primary">{speed}x</strong>:{" "}
+              <strong className="font-semibold text-foreground">
+                {formatLongDuration(watchTimeAtSpeed(stats.remainingSeconds, speed))}
+              </strong>
             </span>
           </div>
         </div>
@@ -109,14 +116,26 @@ export function StudyPlanPanel({ workspace, stats, onPatch, onMarkAll }: StudyPl
             />
           </div>
           <div className="rounded-lg border border-border bg-secondary/40 p-3 text-sm">
-            <p>
-              At {formatMinutes(workspace.dailyMinutes)} per day and {speed}x you finish on{" "}
-              <span className="font-semibold">{finish.toLocaleDateString()}</span>.
+            <p className="leading-7">
+              At{" "}
+              <strong className="rounded bg-primary/10 px-1.5 py-0.5 font-bold text-primary">
+                {formatMinutes(workspace.dailyMinutes)} per day
+              </strong>{" "}
+              and{" "}
+              <strong className="rounded bg-warning/10 px-1.5 py-0.5 font-bold text-warning">
+                {speed}x speed
+              </strong>{" "}
+              you finish on{" "}
+              <strong className="rounded bg-success/10 px-1.5 py-0.5 font-bold text-success">
+                {formatCalendarDate(finish)}
+              </strong>.
             </p>
             {neededDaily ? (
-              <p className="mt-2 text-muted-foreground">
+              <p className="mt-2 leading-7 text-muted-foreground">
                 To hit your target date, study about{" "}
-                <span className="font-semibold text-foreground">{formatMinutes(neededDaily)} per day</span>.
+                <strong className="rounded bg-primary/10 px-1.5 py-0.5 font-bold text-primary">
+                  {formatMinutes(neededDaily)} per day
+                </strong>.
               </p>
             ) : workspace.targetDate ? (
               <p className="mt-2 text-warning">Your target date has passed.</p>
