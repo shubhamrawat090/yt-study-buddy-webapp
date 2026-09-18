@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppHeader } from "@/components/study/AppHeader";
 import { SourcePanel } from "@/components/study/SourcePanel";
@@ -47,6 +47,15 @@ function Index() {
   const [keyDialogOpen, setKeyDialogOpen] = useState(false);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
   const [storageDialogOpen, setStorageDialogOpen] = useState(false);
+
+  // Always start at the top: a "#section" left in the URL from a previous
+  // session makes the browser jump straight to that section on load.
+  useEffect(() => {
+    if (window.location.hash) {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+    window.scrollTo(0, 0);
+  }, []);
 
   const {
     data,
