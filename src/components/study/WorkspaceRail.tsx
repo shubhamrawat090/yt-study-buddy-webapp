@@ -23,9 +23,14 @@ function useActiveSection(): [string, (id: string) => void] {
     const pickActive = () => {
       const markerLine = window.innerHeight * 0.4;
       let current: string = sections[0]?.id ?? "source";
+      let currentTop = Number.NEGATIVE_INFINITY;
       for (const el of sections) {
-        if (el.getBoundingClientRect().top <= markerLine) {
+        const top = el.getBoundingClientRect().top;
+        // Advance only when this section starts clearly below the current one,
+        // so sections sharing a row keep the earlier icon highlighted.
+        if (top <= markerLine && top > currentTop + 8) {
           current = el.id;
+          currentTop = top;
         }
       }
       setActiveId(current);
