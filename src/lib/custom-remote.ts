@@ -32,7 +32,8 @@ export interface CustomRemoteConfig {
 }
 
 function restBase(url: string) {
-  return `${url.replace(/\/+$/, "")}/rest/v1/${TABLE}`;
+  // Tolerate a pasted URL that already includes /rest/v1 (or a trailing slash).
+  return `${url.replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "")}/rest/v1/${TABLE}`;
 }
 
 function headers(key: string, extra: Record<string, string> = {}) {
