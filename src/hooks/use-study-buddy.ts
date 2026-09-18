@@ -232,6 +232,7 @@ export function useStudyBuddy() {
     patchPreferences,
     setActiveVideo,
     addVideo,
+    replaceVideos,
     updateVideo,
     deleteVideo,
     moveVideo,
