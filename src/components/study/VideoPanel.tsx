@@ -244,9 +244,15 @@ export function VideoPanel({
               <span className="text-sm text-muted-foreground">
                 Course Modules ({videos.length} Videos)
               </span>
-              <span className="text-xs text-info">Scroll sideways, tap to switch</span>
             </div>
-            <div className="-mx-5 overflow-x-auto px-5 pb-2">
+            <div
+              ref={stripRef}
+              onPointerDown={onStripPointerDown}
+              onPointerMove={onStripPointerMove}
+              onPointerUp={endStripDrag}
+              onPointerCancel={endStripDrag}
+              className="scrollbar-subtle -mx-5 cursor-grab touch-pan-x select-none overflow-x-auto px-5 pb-2 active:cursor-grabbing"
+            >
               <div className="flex w-max gap-3">
                 {videos.map((video, i) => (
                   <button
