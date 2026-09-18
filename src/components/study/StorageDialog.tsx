@@ -301,7 +301,7 @@ export function StorageDialog({
                   typeof document !== "undefined" &&
                     document.documentElement.classList.contains("dark"),
                 )}
-                className="h-64 w-full rounded-md border border-border bg-background"
+                className="h-80 w-full rounded-md border border-border bg-background"
               />
             ) : null}
             <p className="text-xs text-muted-foreground">
