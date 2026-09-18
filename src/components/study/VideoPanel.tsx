@@ -91,8 +91,12 @@ export function VideoPanel({
 
   const pick = (id: string) => {
     // Ignore clicks that were actually the end of a drag-scroll.
-    if (drag.current.moved) {
-      drag.current.moved = false;
+    if (strip.drag.current.moved) {
+      strip.drag.current.moved = false;
+      return;
+    }
+    if (sidebar.drag.current.moved) {
+      sidebar.drag.current.moved = false;
       return;
     }
     setPlaying(false);
@@ -215,7 +219,14 @@ export function VideoPanel({
                   {index + 1} / {videos.length}
                 </span>
               </div>
-              <div className="scrollbar-subtle max-h-[26rem] overflow-y-auto">
+              <div
+                ref={sidebar.ref}
+                onPointerDown={sidebar.onPointerDown}
+                onPointerMove={sidebar.onPointerMove}
+                onPointerUp={sidebar.endDrag}
+                onPointerCancel={sidebar.endDrag}
+                className="scrollbar-subtle max-h-[26rem] cursor-grab select-none overflow-y-auto active:cursor-grabbing"
+              >
                 {videos.map((video, i) => (
                   <button
                     key={video.id}
