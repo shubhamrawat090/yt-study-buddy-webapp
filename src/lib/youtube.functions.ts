@@ -115,55 +115,96 @@ function decodeJsonText(raw: string): string {
 export interface TranscriptResult {
   content: string;
   language: string | null;
+  /** Friendly reason when no transcript could be extracted (never throws). */
+  error?: string;
+}
+
+interface CaptionTrack {
+  baseUrl?: string;
+  languageCode?: string;
+  kind?: string;
+}
+
+const PLAYER_CLIENTS: { context: Record<string, unknown>; userAgent: string }[] = [
+  {
+    context: {
+      clientName: "ANDROID",
+      clientVersion: "20.10.38",
+      androidSdkVersion: 30,
+      hl: "en",
+      gl: "US",
+    },
+    userAgent: "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip",
+  },
+  {
+    context: {
+      clientName: "ANDROID_VR",
+      clientVersion: "1.60.19",
+      deviceMake: "Oculus",
+      deviceModel: "Quest 3",
+      androidSdkVersion: 32,
+      osName: "Android",
+      osVersion: "12",
+      hl: "en",
+      gl: "US",
+    },
+    userAgent:
+      "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12; GB) gzip",
+  },
+  {
+    context: { clientName: "IOS", clientVersion: "20.10.4", hl: "en", gl: "US" },
+    userAgent: "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_0 like Mac OS X)",
+  },
+  {
+    context: { clientName: "WEB", clientVersion: "2.20240726.00.00", hl: "en", gl: "US" },
+    userAgent:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+  },
+];
+
+async function loadCaptionTracks(youtubeId: string): Promise<CaptionTrack[]> {
+  for (const client of PLAYER_CLIENTS) {
+    try {
+      const res = await fetch(
+        "https://www.youtube.com/youtubei/v1/player?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": client.userAgent,
+            "Accept-Language": "en-US,en;q=0.9",
+          },
+          body: JSON.stringify({ context: { client: client.context }, videoId: youtubeId }),
+        },
+      );
+      if (!res.ok) continue;
+      const player = (await res.json()) as {
+        captions?: {
+          playerCaptionsTracklistRenderer?: { captionTracks?: CaptionTrack[] };
+        };
+      };
+      const tracks = player.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
+      if (tracks.length > 0) return tracks;
+    } catch {
+      // try the next client
+    }
+  }
+  return [];
 }
 
 /**
- * Pulls the published caption track for a video. Falls back with a clear error
- * when the uploader has not published captions — manual paste always works.
+ * Pulls the published caption track for a video. Returns a friendly `error`
+ * string instead of throwing — manual paste always works.
  */
 export const fetchTranscript = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => VideoIdInput.parse(input))
   .handler(async ({ data }): Promise<TranscriptResult> => {
-    // YouTube no longer ships caption metadata in the watch page HTML, so ask
-    // the player endpoint (Android client) for the caption track list.
-    const playerRes = await fetch(
-      "https://www.youtube.com/youtubei/v1/player?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip",
-          "Accept-Language": "en-US,en;q=0.9",
-        },
-        body: JSON.stringify({
-          context: {
-            client: {
-              clientName: "ANDROID",
-              clientVersion: "20.10.38",
-              androidSdkVersion: 30,
-              hl: "en",
-              gl: "US",
-            },
-          },
-          videoId: data.youtubeId,
-        }),
-      },
-    );
-    if (!playerRes.ok) {
-      throw new Error("Could not reach YouTube for this video. Paste the transcript instead.");
-    }
+    const fail = (error: string): TranscriptResult => ({ content: "", language: null, error });
 
-    const player = (await playerRes.json()) as {
-      captions?: {
-        playerCaptionsTracklistRenderer?: {
-          captionTracks?: { baseUrl?: string; languageCode?: string; kind?: string }[];
-        };
-      };
-    };
-    const tracks = player.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
+    const tracks = await loadCaptionTracks(data.youtubeId);
     if (tracks.length === 0) {
-      throw new Error(
-        "This video has no published captions, so a transcript can't be extracted. Paste or upload one instead.",
+      return fail(
+        "YouTube didn't return captions for this video (it may have none, or YouTube blocked the request). Paste or upload a transcript instead.",
       );
     }
 
@@ -172,20 +213,25 @@ export const fetchTranscript = createServerFn({ method: "POST" })
       tracks.find((t) => t.languageCode?.startsWith("en")) ??
       tracks[0];
     if (!track?.baseUrl) {
-      throw new Error("No usable caption track found. Paste or upload a transcript instead.");
+      return fail("No usable caption track found. Paste or upload a transcript instead.");
     }
 
-    const xmlRes = await fetch(track.baseUrl, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-        "Accept-Language": "en-US,en;q=0.9",
-      },
-    });
-    if (!xmlRes.ok) {
-      throw new Error("The caption download failed. Paste or upload a transcript instead.");
+    let xml = "";
+    try {
+      const xmlRes = await fetch(track.baseUrl, {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+      });
+      if (!xmlRes.ok) {
+        return fail("The caption download failed. Paste or upload a transcript instead.");
+      }
+      xml = await xmlRes.text();
+    } catch {
+      return fail("Could not reach YouTube for this video. Paste the transcript instead.");
     }
-    const xml = await xmlRes.text();
 
     // Old format uses <text>, the current srv3 format uses <p>/<s> segments.
     const matches = [
@@ -195,7 +241,7 @@ export const fetchTranscript = createServerFn({ method: "POST" })
     const parts = matches.map((m) => decodeEntities(m[1] ?? ""));
     const content = parts.join(" ").replace(/\s+/g, " ").trim();
     if (!content) {
-      throw new Error("The caption track was empty. Paste or upload a transcript instead.");
+      return fail("The caption track was empty. Paste or upload a transcript instead.");
     }
 
     return { content, language: track.languageCode ?? null };
