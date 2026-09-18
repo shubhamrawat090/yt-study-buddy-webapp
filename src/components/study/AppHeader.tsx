@@ -113,7 +113,12 @@ export function AppHeader({
                   </span>
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Storage &amp; backup settings</TooltipContent>
+              <TooltipContent className="text-center">
+                <span className="block text-xs font-bold tracking-wide text-primary">
+                  BYOB — Bring Your Own Backend
+                </span>
+                Storage &amp; backup settings
+              </TooltipContent>
             </Tooltip>
           </TooltipProvider>
 
