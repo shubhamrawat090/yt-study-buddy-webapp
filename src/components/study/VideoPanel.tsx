@@ -161,11 +161,13 @@ export function VideoPanel({
                   <Tv className="size-4" />
                   {playing ? "Show Thumbnail" : "Embed Video Player"}
                 </Button>
-                <Button variant="secondary" size="sm" asChild>
-                  <a href={watchUrl(activeVideo.youtubeId)} target="_blank" rel="noreferrer">
-                    <ExternalLink className="size-4" />
-                    Open on YouTube
-                  </a>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => openExternalUrl(watchUrl(activeVideo.youtubeId))}
+                >
+                  <ExternalLink className="size-4" />
+                  Open on YouTube
                 </Button>
               </div>
             </div>
