@@ -217,7 +217,17 @@ export function StorageDialog({
 }: StorageDialogProps) {
   const [url, setUrl] = useState(remote.supabaseUrl);
   const [key, setKey] = useState(remote.supabaseKey);
+  const [showUrl, setShowUrl] = useState(false);
+  const [showKey, setShowKey] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
+
+  // Saved values load from local storage after mount, so refill the boxes
+  // whenever the dialog opens or the stored config changes.
+  useEffect(() => {
+    if (!open) return;
+    setUrl(remote.supabaseUrl);
+    setKey(remote.supabaseKey);
+  }, [open, remote.supabaseUrl, remote.supabaseKey]);
   const [stepsHeight, setStepsHeight] = useState(360);
   const stepsFrameRef = useRef<HTMLIFrameElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
