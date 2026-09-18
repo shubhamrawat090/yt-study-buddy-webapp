@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { embedUrl, thumbnailUrl, watchUrl } from "@/lib/youtube";
+import { embedUrl, openExternalUrl, thumbnailUrl, watchUrl } from "@/lib/youtube";
 import { formatDuration } from "@/lib/study-calc";
 import type { StudyVideo, Workspace } from "@/lib/types";
 
