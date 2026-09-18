@@ -491,8 +491,8 @@ export function StorageDialog({
           </Badge>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
         <div className="space-y-2 rounded-lg border border-border p-3">
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="text-sm font-medium">
@@ -535,6 +535,7 @@ export function StorageDialog({
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           <p className="text-xs text-muted-foreground">Or keep a copy as a JSON file</p>
+
 
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={exportJson}>
