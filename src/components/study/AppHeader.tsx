@@ -26,25 +26,23 @@ export function AppHeader({
 }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between md:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground lg:hidden">
-            <Youtube className="size-5" />
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-3 px-4 py-3 sm:grid-cols-[minmax(220px,1fr)_minmax(0,510px)] sm:items-center md:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground lg:hidden">
+            <Youtube className="size-6" />
           </span>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-semibold">YT Study-Buddy</h1>
-              <Badge className="border border-primary/20 bg-primary/10 text-primary hover:bg-primary/10">
-                Study Companion
-              </Badge>
-            </div>
-            <p className="hidden text-xs text-muted-foreground sm:block">
+          <div className="min-w-0">
+            <h1 className="whitespace-nowrap text-lg font-semibold">YT Study-Buddy</h1>
+            <p className="truncate text-xs text-muted-foreground">
               YouTube lecture transcript extraction and AI study notes
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Badge className="border border-primary/20 bg-primary/10 text-primary hover:bg-primary/10">
+            Study Companion
+          </Badge>
           <TooltipProvider delayDuration={300}>
             <Tooltip>
               <TooltipTrigger asChild>
