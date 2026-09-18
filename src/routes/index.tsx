@@ -156,7 +156,7 @@ function Index() {
                 notes={notes}
                 geminiKey={preferences.geminiKey}
                 useJobs={signedIn}
-                cloudMode={mode === "cloud"}
+                cloudMode={target === "builtin"}
                 onOpenKey={() => setKeyDialogOpen(true)}
                 onSave={saveNote}
                 onDelete={deleteNote}
