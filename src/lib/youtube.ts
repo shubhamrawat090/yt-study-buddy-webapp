@@ -65,16 +65,3 @@ export function embedUrl(youtubeId: string | null) {
   return `https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0`;
 }
 
-export function openExternalUrl(url: string): void {
-  if (typeof window === "undefined") return;
-  if (window.self !== window.top) {
-    void navigator.clipboard?.writeText(url).catch(() => undefined);
-    import("sonner").then(({ toast }) =>
-      toast.info("The preview blocks external tabs. Link copied — paste it in a new browser tab to open YouTube.", {
-        duration: 6000,
-      }),
-    );
-    return;
-  }
-  window.open(url, "_blank", "noopener,noreferrer");
-}
