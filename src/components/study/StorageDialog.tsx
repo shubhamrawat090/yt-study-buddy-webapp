@@ -284,17 +284,26 @@ export function StorageDialog({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  void navigator.clipboard.writeText(CUSTOM_SETUP_SQL);
-                  toast.success("Setup script copied. Run it in your project once.");
-                }}
+                aria-expanded={showSteps}
+                onClick={() => setShowSteps((open) => !open)}
               >
-                <Copy className="mr-1.5 size-3.5" /> Copy setup script
+                <ListChecks className="mr-1.5 size-3.5" /> Setup steps
               </Button>
               <Button size="sm" onClick={saveCustom}>
                 Save destination
               </Button>
             </div>
+            {showSteps ? (
+              <iframe
+                title="How to set up your own database"
+                srcDoc={buildSetupDoc(
+                  CUSTOM_SETUP_SQL,
+                  typeof document !== "undefined" &&
+                    document.documentElement.classList.contains("dark"),
+                )}
+                className="h-64 w-full rounded-md border border-border bg-background"
+              />
+            ) : null}
             <p className="text-xs text-muted-foreground">
               Your URL and key stay in this browser only.
             </p>
