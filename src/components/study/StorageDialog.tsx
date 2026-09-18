@@ -229,8 +229,8 @@ export function StorageDialog({
         let next = Math.ceil(event.data.height) + 4;
         if (frame && dialog) {
           const usedElsewhere = dialog.scrollHeight - frame.offsetHeight;
-          const budget = dialog.clientHeight - usedElsewhere;
-          next = Math.min(next, Math.max(160, Math.floor(budget)));
+          const budget = Math.floor(window.innerHeight * 0.85) - usedElsewhere - 2;
+          next = Math.min(next, Math.max(160, budget));
         }
         setStepsHeight(next);
       }
