@@ -9,7 +9,7 @@ const destinations = [
   { id: "notes", href: "#notes", label: "Study notes", icon: NotebookPen },
 ];
 
-function useActiveSection() {
+function useActiveSection(): [string, (id: string) => void] {
   const [activeId, setActiveId] = useState<string>(destinations[0].id);
 
   useEffect(() => {
@@ -69,11 +69,11 @@ function useActiveSection() {
     return () => observer.disconnect();
   }, []);
 
-  return activeId;
+  return [activeId, setActiveId];
 }
 
 export function WorkspaceRail() {
-  const activeId = useActiveSection();
+  const [activeId, setActiveId] = useActiveSection();
 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col items-center border-r border-border/70 bg-background/90 py-5 backdrop-blur-xl lg:flex">
@@ -93,7 +93,7 @@ export function WorkspaceRail() {
                   href={href}
                   aria-label={label}
                   aria-current={activeId === id ? "true" : undefined}
-                  onClick={() => setActiveFromClick(id)}
+                  onClick={() => setActiveId(id)}
                   className={activeId === id
                     ? "flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors hover:bg-primary/15"
                     : "flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"}
