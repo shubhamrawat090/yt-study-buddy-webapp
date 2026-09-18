@@ -18,55 +18,37 @@ function useActiveSection(): [string, (id: string) => void] {
       .filter((el): el is HTMLElement => el !== null);
     if (sections.length === 0) return;
 
-    const visible = new Map<string, number>();
-
+    // Highlight the last section whose top has reached the upper 40% of the
+    // viewport; before the first one is reached, highlight the first section.
     const pickActive = () => {
-      let best: string | null = null;
-      let bestTop = Number.POSITIVE_INFINITY;
-      for (const [id] of visible) {
-        const el = document.getElementById(id);
-        if (!el) continue;
-        const top = el.getBoundingClientRect().top;
-        if (top < bestTop) {
-          bestTop = top;
-          best = id;
-        }
-      }
-      if (best) {
-        setActiveId(best);
-        return;
-      }
-      // Nothing in view: pick the closest section relative to the viewport.
-      let closest: string | null = null;
-      let closestDist = Number.POSITIVE_INFINITY;
+      const markerLine = window.innerHeight * 0.4;
+      let current: string = sections[0]?.id ?? "source";
       for (const el of sections) {
-        const dist = Math.abs(el.getBoundingClientRect().top);
-        if (dist < closestDist) {
-          closestDist = dist;
-          closest = el.id;
+        if (el.getBoundingClientRect().top <= markerLine) {
+          current = el.id;
         }
       }
-      if (closest) setActiveId(closest);
+      setActiveId(current);
     };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            visible.set(entry.target.id, entry.intersectionRatio);
-          } else {
-            visible.delete(entry.target.id);
-          }
-        }
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
         pickActive();
-      },
-      { rootMargin: "-15% 0px -55% 0px", threshold: [0, 0.1, 0.5] },
-    );
+        ticking = false;
+      });
+    };
 
-    sections.forEach((el) => observer.observe(el));
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
     pickActive();
 
-    return () => observer.disconnect();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   return [activeId, setActiveId];
