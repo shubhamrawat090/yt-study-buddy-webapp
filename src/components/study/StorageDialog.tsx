@@ -64,6 +64,7 @@ function buildSetupDoc(sql: string, dark: boolean): string {
       .map((step) => `<li>${step}</li>`)
       .join("");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
+    html { overflow-y: auto; }
     body { margin: 0; padding: 14px 16px; background: ${bg}; color: ${text};
       font-family: Manrope, ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 1.55; }
     h3 { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.01em; }
