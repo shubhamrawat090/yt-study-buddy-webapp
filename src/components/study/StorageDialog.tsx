@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import { CUSTOM_SETUP_SQL } from "@/lib/custom-remote";
 import { backendInfo, pingBackend } from "@/lib/api-client";
 import { buildBackup, downloadFile, normalizeData } from "@/lib/persistence";
@@ -324,16 +325,15 @@ export function StorageDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] w-[calc(100vw-2rem)] max-w-2xl gap-0 overflow-hidden p-0">
-        <DialogHeader className="border-b border-border px-5 py-5 pr-12 sm:px-6">
+      <DialogContent className="max-h-[85vh] w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
           <DialogTitle>Where your data is kept</DialogTitle>
-          <DialogDescription className="max-w-xl leading-5">
+          <DialogDescription>
             Your work always lives in this browser and keeps working offline. A backup
             destination is optional.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="scrollbar-subtle min-w-0 overflow-x-hidden overflow-y-auto px-5 py-5 sm:px-6">
         {showSteps && remote.target === "custom" ? (
           <div className="space-y-3">
             {stepsFrame}
@@ -345,31 +345,28 @@ export function StorageDialog({
           </div>
         ) : (
           <>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="space-y-3">
           {OPTIONS.map((option) => {
             const Icon = option.icon;
             const active = remote.target === option.value;
             return (
-              <Button
+              <button
                 key={option.value}
                 type="button"
-                variant="outline"
                 onClick={() => select(option.value)}
-                className={`h-auto min-w-0 items-start justify-start gap-3 whitespace-normal rounded-lg p-3 text-left ${
-                  active ? "border-primary bg-primary/5 hover:bg-primary/10" : "hover:bg-muted/50"
+                className={`flex w-full min-w-0 items-start gap-3 rounded-lg border p-3 text-left transition ${
+                  active ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"
                 }`}
               >
-                <span className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md ${active ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
-                  <Icon className="size-4" />
-                </span>
+                <Icon className={`mt-0.5 size-4 shrink-0 ${active ? "text-primary" : "text-muted-foreground"}`} />
                 <span className="min-w-0 flex-1">
-                  <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+                  <span className="flex items-center gap-2 text-sm font-medium">
                     {option.label}
-                    {active ? <Check className="size-3.5 shrink-0 text-primary" /> : null}
+                    {active ? <Check className="size-3.5 text-primary" /> : null}
                   </span>
-                  <span className="mt-1 block text-xs font-normal leading-4 text-muted-foreground">{option.hint}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">{option.hint}</span>
                 </span>
-              </Button>
+              </button>
             );
           })}
         </div>
@@ -491,17 +488,21 @@ export function StorageDialog({
             </div>
             {syncError ? <p className="text-xs text-destructive">{syncError}</p> : null}
           </div>
-        ) : null}
+        ) : (
+          <Badge variant="outline" className="w-fit gap-1.5 border-border py-1.5 text-muted-foreground">
+            <HardDrive className="size-3.5" /> Saved in this browser
+          </Badge>
+        )}
 
-        <div className="rounded-lg bg-muted/60 p-3">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <div className="space-y-2 rounded-lg border border-border p-3">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-sm font-semibold">
+              <p className="text-sm font-medium">
                 <Server className="mr-1.5 inline size-3.5" />
-                App backend · {backendInfo.label}
+                Active backend: {backendInfo.label}
               </p>
-              <p className="mt-0.5 break-all text-xs leading-4 text-muted-foreground">
-                {backendInfo.url}
+              <p className="break-words text-xs text-muted-foreground">
+                {backendInfo.url} — change it with BACKEND_FRAMEWORK_LANG in .env (js or java)
               </p>
             </div>
             <Button
@@ -524,22 +525,19 @@ export function StorageDialog({
               ) : (
                 <RefreshCw className="mr-1.5 size-3.5" />
               )}
-              <span className="hidden sm:inline">Test connection</span>
+              Test connection
             </Button>
           </div>
           {backendReachable === false ? (
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Not running — the app keeps working from this browser.
             </p>
           ) : null}
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-border pt-4">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">JSON file</p>
-            <p className="text-xs text-muted-foreground">Keep a portable copy of this workspace.</p>
-          </div>
-          <div className="flex shrink-0 gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <p className="text-xs text-muted-foreground">Or keep a copy as a JSON file</p>
+          <div className="flex max-w-full gap-2">
             <Button variant="outline" size="sm" onClick={exportJson}>
               <Download className="mr-1.5 size-3.5" /> Export
             </Button>
@@ -561,7 +559,6 @@ export function StorageDialog({
         </div>
           </>
         )}
-        </div>
       </DialogContent>
     </Dialog>
   );
