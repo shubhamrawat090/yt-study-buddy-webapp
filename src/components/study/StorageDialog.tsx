@@ -46,7 +46,7 @@ function buildSetupDoc(sql: string, dark: boolean): string {
   const steps = [
     `Create a free account at <strong>supabase.com</strong> and press <strong>New project</strong> (any name and password are fine \u2014 the free plan is enough).`,
     `Inside your project, click <strong>SQL Editor</strong> in the left sidebar, press <strong>New query</strong>, paste the setup script into the box, and press <strong>Run</strong>.`,
-    `Get your <strong>Project URL</strong>: click the gear icon <strong>Project Settings</strong> at the bottom-left of your project, open <strong>Data API</strong>, and copy the address under <strong>Project URL</strong>. It looks like <code>https://abcd1234.supabase.co</code>.`,
+    `Get your <strong>Project URL</strong>: click the gear icon <strong>Project Settings</strong> at the bottom-left of your project, open <strong>Data API</strong>, and copy the address under <strong>Project URL</strong>. It looks like <code>https://abcd1234.supabase.co</code>. If the address ends with <code>/rest/v1</code>, delete that part \u2014 the app adds it for you.`,
     `Get your key: in <strong>Project Settings</strong>, open <strong>API Keys</strong> and copy the <strong>Publishable key</strong> (it starts with <code>sb_publishable_</code>). Older projects call it the <strong>anon</strong> key \u2014 also fine. Never use the one called <strong>secret</strong> or <strong>service_role</strong> \u2014 that one must stay private.`,
     `Paste the URL and the key into the two boxes on the left, press <strong>Save destination</strong>, then <strong>Sync now</strong>.`,
   ];
@@ -267,7 +267,12 @@ export function StorageDialog({
     onChangeRemote({ ...remote, target: value, supabaseUrl: url.trim(), supabaseKey: key.trim() });
 
   const saveCustom = () => {
-    const trimmed = url.trim().replace(/\/+$/, "");
+    // Accept the plain project URL and also a full REST URL — the /rest/v1
+    // suffix is removed automatically so either paste works.
+    const trimmed = url
+      .trim()
+      .replace(/\/rest\/v1\/?$/i, "")
+      .replace(/\/+$/, "");
     if (!/^https?:\/\//.test(trimmed) || !key.trim()) {
       toast.error("Add both your project URL and its key.");
       return;
