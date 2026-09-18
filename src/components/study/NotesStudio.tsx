@@ -124,7 +124,7 @@ export function NotesStudio({
         </div>
       }
     >
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <Button onClick={generate} disabled={!ready || loading}>
           {loading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
           Generate Study Notes
@@ -181,7 +181,7 @@ export function NotesStudio({
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
             </article>
           )}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={save}>
               <Save className="size-4" />
               Save notes
