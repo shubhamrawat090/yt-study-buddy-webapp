@@ -88,12 +88,9 @@ function Index() {
           hasKey={Boolean(preferences.geminiKey)}
           theme={theme}
           onToggleTheme={toggleTheme}
-          mode={mode}
+          target={target}
           syncState={syncState}
-          signedIn={signedIn}
-          email={email}
-          onOpenAuth={() => setAuthDialogOpen(true)}
-          onSignOut={() => void signOut()}
+          onOpenStorage={() => setStorageDialogOpen(true)}
         />
 
         <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 md:px-6 lg:px-8">
