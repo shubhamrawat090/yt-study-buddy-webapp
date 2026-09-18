@@ -109,9 +109,9 @@ function buildSetupDoc(sql: string, dark: boolean): string {
       var lastSent = 0;
       var pending = false;
       function postHeight() {
-        var h = document.documentElement.scrollHeight;
-        // Only report real changes — otherwise the resize feedback loop makes
-        // the panel creep a few pixels at a time instead of snapping.
+        // body.scrollHeight is the true content height; documentElement.scrollHeight
+        // never reports less than the viewport, so shrinking would never register.
+        var h = document.body.scrollHeight;
         if (Math.abs(h - lastSent) < 2) return;
         lastSent = h;
         parent.postMessage({ type: "setup-doc-height", height: h }, "*");
