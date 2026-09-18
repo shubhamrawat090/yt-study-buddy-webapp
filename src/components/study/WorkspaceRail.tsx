@@ -93,9 +93,6 @@ export function WorkspaceRail() {
           ))}
         </nav>
       </TooltipProvider>
-      <span className="flex size-9 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-xs font-bold text-primary">
-        SB
-      </span>
     </aside>
   );
 }
