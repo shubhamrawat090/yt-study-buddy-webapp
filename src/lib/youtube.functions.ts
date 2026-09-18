@@ -127,6 +127,10 @@ interface CaptionTrack {
 
 const PLAYER_CLIENTS: { context: Record<string, unknown>; userAgent: string }[] = [
   {
+    context: { clientName: "IOS", clientVersion: "20.10.38", hl: "en", gl: "US" },
+    userAgent: "com.google.ios.youtube/20.10.38 (iPhone16,2; U; CPU iOS 18_0 like Mac OS X)",
+  },
+  {
     context: {
       clientName: "ANDROID",
       clientVersion: "20.10.38",
@@ -152,15 +156,59 @@ const PLAYER_CLIENTS: { context: Record<string, unknown>; userAgent: string }[] 
       "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12; GB) gzip",
   },
   {
-    context: { clientName: "IOS", clientVersion: "20.10.4", hl: "en", gl: "US" },
-    userAgent: "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_0 like Mac OS X)",
-  },
-  {
     context: { clientName: "WEB", clientVersion: "2.20240726.00.00", hl: "en", gl: "US" },
     userAgent:
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
   },
 ];
+
+const BROWSER_USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+
+function captionTracksFromWatchPage(html: string): CaptionTrack[] {
+  const marker = '"captionTracks":';
+  const markerIndex = html.indexOf(marker);
+  if (markerIndex < 0) return [];
+  const start = html.indexOf("[", markerIndex + marker.length);
+  if (start < 0) return [];
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = start; index < html.length; index += 1) {
+    const char = html[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "[") depth += 1;
+    else if (char === "]") {
+      depth -= 1;
+      if (depth === 0) {
+        try {
+          return JSON.parse(html.slice(start, index + 1)) as CaptionTrack[];
+        } catch {
+          return [];
+        }
+      }
+    }
+  }
+  return [];
+}
+
+async function loadCaptionTracksFromWatchPage(youtubeId: string): Promise<CaptionTrack[]> {
+  try {
+    const res = await fetch(`https://www.youtube.com/watch?v=${youtubeId}&hl=en`, {
+      headers: { "User-Agent": BROWSER_USER_AGENT, "Accept-Language": "en-US,en;q=0.9" },
+    });
+    return res.ok ? captionTracksFromWatchPage(await res.text()) : [];
+  } catch {
+    return [];
+  }
+}
 
 async function loadCaptionTracks(youtubeId: string): Promise<CaptionTrack[]> {
   for (const client of PLAYER_CLIENTS) {
@@ -189,7 +237,7 @@ async function loadCaptionTracks(youtubeId: string): Promise<CaptionTrack[]> {
       // try the next client
     }
   }
-  return [];
+  return loadCaptionTracksFromWatchPage(youtubeId);
 }
 
 /**
@@ -216,30 +264,34 @@ export const fetchTranscript = createServerFn({ method: "POST" })
       return fail("No usable caption track found. Paste or upload a transcript instead.");
     }
 
-    let xml = "";
+    let content = "";
     try {
-      const xmlRes = await fetch(track.baseUrl, {
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-          "Accept-Language": "en-US,en;q=0.9",
-        },
+      const captionUrl = new URL(track.baseUrl);
+      captionUrl.searchParams.set("fmt", "json3");
+      const captionRes = await fetch(captionUrl, {
+        headers: { "User-Agent": BROWSER_USER_AGENT, "Accept-Language": "en-US,en;q=0.9" },
       });
-      if (!xmlRes.ok) {
+      if (!captionRes.ok) {
         return fail("The caption download failed. Paste or upload a transcript instead.");
       }
-      xml = await xmlRes.text();
+      const raw = await captionRes.text();
+      if (raw.trim().startsWith("{")) {
+        const json = JSON.parse(raw) as { events?: Array<{ segs?: Array<{ utf8?: string }> }> };
+        content = (json.events ?? [])
+          .flatMap((event) => event.segs ?? [])
+          .map((segment) => segment.utf8 ?? "")
+          .join(" ");
+      } else {
+        const matches = [
+          ...raw.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g),
+          ...raw.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g),
+        ];
+        content = matches.map((match) => decodeEntities(match[1] ?? "")).join(" ");
+      }
+      content = content.replace(/\s+/g, " ").trim();
     } catch {
-      return fail("Could not reach YouTube for this video. Paste the transcript instead.");
+      return fail("Could not download this video's captions. Paste the transcript instead.");
     }
-
-    // Old format uses <text>, the current srv3 format uses <p>/<s> segments.
-    const matches = [
-      ...xml.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g),
-      ...xml.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g),
-    ];
-    const parts = matches.map((m) => decodeEntities(m[1] ?? ""));
-    const content = parts.join(" ").replace(/\s+/g, " ").trim();
     if (!content) {
       return fail("The caption track was empty. Paste or upload a transcript instead.");
     }
