@@ -1,29 +1,70 @@
-# Welcome to your Lovable project
+# YT Study-Buddy
 
-This project was built with [Lovable](https://lovable.dev).
+Turn a YouTube lecture or course playlist into a study plan, transcripts, and AI-generated study notes. Everything you create is stored in your own browser — no account, no server database required.
 
-## Build with Lovable
+## What it does
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+1. **Load a video** — paste a YouTube video or playlist link; the title and channel are fetched automatically.
+2. **Build the course** — add, edit, reorder, delete and tick off videos, each with its own duration.
+3. **Plan your study** — see total watch time at 1x / 1.25x / 1.5x / 1.75x / 2x, set a daily study budget or a target date, and get a projected finish date.
+4. **Get the transcript** — pull published YouTube captions, upload a `.txt`, or paste your own. Export it back out any time.
+5. **Generate notes** — comprehensive notes, quick summary, flashcards, interview questions, or a cheat sheet. Save, edit and export as Markdown.
+6. **Back up** — export a JSON backup of everything, and import it again later. Imports only ever add records; nothing is deleted or overwritten. API keys are never included in exports.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+## Running it
 
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```bash
+bun install      # or: npm install
+bun run dev      # starts the app on http://localhost:8080
 ```
 
-## Built with
+Other scripts:
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+```bash
+bun run build    # production build
+bun run preview  # preview the production build
+bun run lint     # lint the codebase
+bun run format   # format with Prettier
+```
+
+## AI options
+
+Open **AI settings** in the header (the button showing the current AI status):
+
+| Mode | When to use | Setup |
+| --- | --- | --- |
+| **Built-in AI** (default) | Normal use — nothing to configure | None |
+| **Your Gemini key** | You want to use your own Google AI Studio key | Paste the key; it is kept in your browser only and never exported |
+| **Mock AI** | Offline demos and testing | Toggle "Mock AI" on — notes are generated locally and deterministically |
+
+## Testing it by hand
+
+1. Click **Load Demo Course** in the header — a five-part Spring Boot course appears.
+2. Click any module card to switch videos; use **Previous / Next Video** to move through the course.
+3. In *Study Plan*, change playback speed and daily minutes and watch the estimates update. Set a target date to see the required daily study time.
+4. In *Lecture Transcript*, click **Generate Transcript** on a real video with captions, or paste any text.
+5. Turn on **Mock AI**, choose a format, and click **Generate Study Notes** — this works with no network and always returns the same output for the same transcript, which makes it easy to verify.
+6. Click **Save notes**, then reload the page — the notes, videos and progress are still there.
+7. Click **Export JSON backup**, then **Reset workspace**, then **Import backup** and confirm the preview counts match what you exported.
+
+## Notes and limits
+
+- YouTube does not expose playlist contents without an API key, so a playlist link saves the playlist and you add its videos individually.
+- Transcripts are only available when the uploader published captions; otherwise upload or paste one.
+- Durations are entered by you (hours / minutes / seconds) — YouTube does not publish them without an API key.
+- Clearing your browser's site data removes everything. Export a backup first.
+
+## How it is built
+
+- **TanStack Start** (React 19 + TanStack Router/Query) with TypeScript and Vite.
+- **Tailwind CSS v4** with a semantic dark design system in `src/styles.css`.
+- Server-side work (YouTube metadata, caption extraction, AI note generation) runs in TanStack server functions under `src/lib/*.functions.ts`, so no API key ever reaches the browser.
+- `src/lib/persistence.ts` defines a storage interface with a local-storage implementation, so a database-backed provider can be added later without touching the UI.
+
+```text
+src/
+  components/study/   UI panels (header, video, modules, plan, transcript, notes, backup)
+  hooks/              use-study-buddy: the local-first application store
+  lib/                types, YouTube parsing, time maths, persistence, AI
+  routes/index.tsx    the single-page study workflow
+```
