@@ -1,6 +1,21 @@
 export type StorageMode = "local" | "cloud";
 
-export type SyncState = "idle" | "loading" | "saving" | "saved" | "error";
+export type SyncState = "idle" | "loading" | "saving" | "saved" | "error" | "offline";
+
+/** Where the browser copy is backed up to. "none" = this browser only. */
+export type RemoteTarget = "none" | "builtin" | "custom";
+
+export interface RemoteConfig {
+  target: RemoteTarget;
+  supabaseUrl: string;
+  supabaseKey: string;
+  autoSync: boolean;
+}
+
+export interface SyncMeta {
+  localUpdatedAt: string | null;
+  lastSyncedAt: string | null;
+}
 
 export interface StudyVideo {
   id: string;

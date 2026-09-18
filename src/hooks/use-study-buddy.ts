@@ -1,12 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { persistence, hasMigratableData, normalizeData } from "@/lib/persistence";
+import {
+  DEFAULT_REMOTE,
+  loadRemoteConfig,
+  loadSyncMeta,
+  persistence,
+  normalizeData,
+  saveRemoteConfig,
+  saveSyncMeta,
+} from "@/lib/persistence";
 import { loadStudyData, saveStudyData } from "@/lib/study-data.functions";
+import { pullCustom, pushCustom } from "@/lib/custom-remote";
 import { createDemoWorkspace, createEmptyData, newId } from "@/lib/demo-data";
 import { useAuthState } from "@/hooks/use-auth-state";
 import type {
   NoteRecord,
   Preferences,
+  RemoteConfig,
+  RemoteTarget,
   StudyBuddyData,
   StudyVideo,
   SyncState,
@@ -15,89 +26,154 @@ import type {
 } from "@/lib/types";
 import { computeStats } from "@/lib/study-calc";
 
+const AUTOSAVE_DELAY = 4000;
+
 /**
- * Single source of truth for the workspace. In "local" mode everything lives
- * in the browser; in "cloud" mode it syncs (debounced) to the signed-in
- * account, and a one-time migration moves local data up on first sign-in.
+ * Single source of truth for the workspace. The browser copy (local storage)
+ * is always the live one — the app works fully offline. A remote target is an
+ * optional backup that is pushed in the background and reconciled
+ * newest-wins on an explicit sync.
  */
 export function useStudyBuddy() {
   const [data, setData] = useState<StudyBuddyData>(() => createEmptyData());
-  const [mode, setMode] = useState<"local" | "cloud">("local");
+  const [hydrated, setHydrated] = useState(false);
+  const [remote, setRemoteState] = useState<RemoteConfig>(DEFAULT_REMOTE);
   const [syncState, setSyncState] = useState<SyncState>("idle");
-  const [migrationOffer, setMigrationOffer] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [online, setOnline] = useState(true);
   const { ready: authReady, signedIn, email, signOut } = useAuthState();
 
   const loadCloud = useServerFn(loadStudyData);
   const saveCloud = useServerFn(saveStudyData);
 
-  // Guards so a stale render never writes over freshly loaded cloud data.
-  const cloudLoadedRef = useRef(false);
-  const skipNextSaveRef = useRef(true);
+  const dataRef = useRef(data);
+  dataRef.current = data;
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Decide the storage mode once the session is known.
+  /** The target we can actually talk to right now. */
+  const target: RemoteTarget =
+    remote.target === "builtin" && !signedIn
+      ? "none"
+      : remote.target === "custom" && (!remote.supabaseUrl || !remote.supabaseKey)
+        ? "none"
+        : remote.target;
+
+  // Hydrate from the browser once on mount.
   useEffect(() => {
-    if (!authReady) return;
-    let cancelled = false;
-
-    if (signedIn) {
-      setSyncState("loading");
-      loadCloud()
-        .then((cloud) => {
-          if (cancelled) return;
-          cloudLoadedRef.current = true;
-          skipNextSaveRef.current = true;
-          if (cloud) {
-            setData(normalizeData(cloud));
-            setMigrationOffer(false);
-          } else if (hasMigratableData(persistence.load())) {
-            setMigrationOffer(true);
-          }
-          setMode("cloud");
-          setSyncState("idle");
-        })
-        .catch(() => {
-          if (cancelled) return;
-          cloudLoadedRef.current = false;
-          setMode("local");
-          setData(persistence.load());
-          setSyncState("error");
-        });
-    } else {
-      cloudLoadedRef.current = false;
-      setMode("local");
-      setData(persistence.load());
-      setSyncState("idle");
-    }
-
+    setData(persistence.load());
+    setRemoteState(loadRemoteConfig());
+    setLastSyncedAt(loadSyncMeta().lastSyncedAt);
+    setOnline(navigator.onLine);
+    setHydrated(true);
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
     return () => {
-      cancelled = true;
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
     };
-  }, [authReady, signedIn, loadCloud]);
+  }, []);
 
-  // Persist changes: instantly to local storage, debounced to the cloud.
+  // The browser copy is written on every change — instantly, always.
   useEffect(() => {
-    if (!authReady) return;
-    if (mode === "local") {
-      if (!signedIn) persistence.save(data);
+    if (!hydrated) return;
+    persistence.save(data);
+    saveSyncMeta({ localUpdatedAt: new Date().toISOString(), lastSyncedAt });
+  }, [data, hydrated, lastSyncedAt]);
+
+  const pushRemote = useCallback(
+    async (payload: StudyBuddyData) => {
+      if (remote.target === "custom") {
+        await pushCustom({ url: remote.supabaseUrl, key: remote.supabaseKey }, payload);
+      } else {
+        await saveCloud({ data: payload });
+      }
+      const now = new Date().toISOString();
+      setLastSyncedAt(now);
+      saveSyncMeta({ localUpdatedAt: loadSyncMeta().localUpdatedAt, lastSyncedAt: now });
+    },
+    [remote, saveCloud],
+  );
+
+  /** Newest-wins reconcile with the remote copy. */
+  const syncNow = useCallback(async () => {
+    if (target === "none") return;
+    if (!navigator.onLine) {
+      setSyncState("offline");
       return;
     }
-    if (!cloudLoadedRef.current) return;
-    if (skipNextSaveRef.current) {
-      skipNextSaveRef.current = false;
-      return;
+    setSyncState("loading");
+    setSyncError(null);
+    try {
+      let remoteData: StudyBuddyData | null = null;
+      let remoteUpdatedAt: string | null = null;
+      if (target === "custom") {
+        const snapshot = await pullCustom({ url: remote.supabaseUrl, key: remote.supabaseKey });
+        remoteData = snapshot.data;
+        remoteUpdatedAt = snapshot.updatedAt;
+      } else {
+        const cloud = await loadCloud();
+        remoteData = cloud ? normalizeData(cloud) : null;
+        remoteUpdatedAt = cloud?.workspace.updatedAt ?? null;
+      }
+
+      const localUpdatedAt = loadSyncMeta().localUpdatedAt;
+      const remoteIsNewer =
+        Boolean(remoteData) &&
+        Boolean(remoteUpdatedAt) &&
+        (!localUpdatedAt || new Date(remoteUpdatedAt!) > new Date(localUpdatedAt));
+
+      if (remoteIsNewer && remoteData) {
+        const merged: StudyBuddyData = {
+          ...remoteData,
+          preferences: {
+            ...remoteData.preferences,
+            // The Gemini key is browser-only and never round-trips.
+            geminiKey: dataRef.current.preferences.geminiKey,
+          },
+        };
+        setData(merged);
+        const now = new Date().toISOString();
+        setLastSyncedAt(now);
+      } else {
+        setSyncState("saving");
+        await pushRemote(dataRef.current);
+      }
+      setSyncState("saved");
+    } catch (error) {
+      setSyncError(error instanceof Error ? error.message : "Sync failed.");
+      setSyncState("error");
     }
+  }, [target, remote, loadCloud, pushRemote]);
+
+  // Background auto-save to the remote target; failures never block the app.
+  useEffect(() => {
+    if (!hydrated || target === "none" || !remote.autoSync || !online) return;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
       setSyncState("saving");
-      saveCloud({ data })
+      pushRemote(dataRef.current)
         .then(() => setSyncState("saved"))
-        .catch(() => setSyncState("error"));
-    }, 900);
+        .catch((error: unknown) => {
+          setSyncError(error instanceof Error ? error.message : "Backup failed.");
+          setSyncState("error");
+        });
+    }, AUTOSAVE_DELAY);
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
-  }, [data, mode, signedIn, authReady, saveCloud]);
+  }, [data, hydrated, target, remote.autoSync, online, pushRemote]);
+
+  /** Changes the backup destination and reconciles once. */
+  const setRemote = useCallback(
+    (next: RemoteConfig) => {
+      setRemoteState(next);
+      saveRemoteConfig(next);
+    },
+    [],
+  );
 
   const update = useCallback((fn: (draft: StudyBuddyData) => StudyBuddyData) => {
     setData((prev) => fn(prev));
@@ -327,45 +403,36 @@ export function useStudyBuddy() {
     [data.notes],
   );
 
-  /** Copies the browser workspace into the signed-in account. */
-  const migrateLocalToCloud = useCallback(async () => {
-    const local = persistence.load();
-    if (!hasMigratableData(local)) {
-      setMigrationOffer(false);
-      return;
-    }
+  /** Pushes the browser copy to the remote target right now. */
+  const backupNow = useCallback(async () => {
+    if (target === "none") return;
     setSyncState("saving");
+    setSyncError(null);
     try {
-      await saveCloud({ data: local });
-      cloudLoadedRef.current = true;
-      skipNextSaveRef.current = true;
-      setData(normalizeData(local));
-      setMigrationOffer(false);
+      await pushRemote(dataRef.current);
       setSyncState("saved");
-    } catch {
+    } catch (error) {
+      setSyncError(error instanceof Error ? error.message : "Backup failed.");
       setSyncState("error");
     }
-  }, [saveCloud]);
-
-  /** Ignores the local data and starts the account empty. */
-  const discardLocalMigration = useCallback(() => {
-    setMigrationOffer(false);
-    cloudLoadedRef.current = true;
-    skipNextSaveRef.current = true;
-    setData(createEmptyData());
-  }, []);
+  }, [target, pushRemote]);
 
   return {
     data,
     setData,
+    hydrated,
     authReady,
     signedIn,
     email,
-    mode,
+    remote,
+    setRemote,
+    target,
+    online,
     syncState,
-    migrationOffer,
-    migrateLocalToCloud,
-    discardLocalMigration,
+    syncError,
+    lastSyncedAt,
+    syncNow,
+    backupNow,
     signOut,
     videos,
     activeVideo,

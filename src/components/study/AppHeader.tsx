@@ -3,8 +3,6 @@ import {
   HardDrive,
   KeyRound,
   Loader2,
-  LogIn,
-  LogOut,
   Moon,
   Sparkles,
   Sun,
@@ -18,7 +16,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import type { SyncState } from "@/lib/types";
+import type { RemoteTarget, SyncState } from "@/lib/types";
 import type { Theme } from "@/hooks/use-theme";
 
 interface AppHeaderProps {
@@ -27,20 +25,18 @@ interface AppHeaderProps {
   hasKey: boolean;
   theme: Theme;
   onToggleTheme: () => void;
-  mode: "local" | "cloud";
+  target: RemoteTarget;
   syncState: SyncState;
-  signedIn: boolean;
-  email: string | null;
-  onOpenAuth: () => void;
-  onSignOut: () => void;
+  onOpenStorage: () => void;
 }
 
 const SYNC_LABEL: Record<SyncState, string> = {
-  idle: "Cloud synced",
-  loading: "Loading cloud…",
-  saving: "Saving…",
-  saved: "Cloud synced",
-  error: "Sync error",
+  idle: "Backup ready",
+  loading: "Syncing…",
+  saving: "Backing up…",
+  saved: "Backed up",
+  error: "Backup failed",
+  offline: "Offline",
 };
 
 export function AppHeader({
@@ -49,12 +45,9 @@ export function AppHeader({
   hasKey,
   theme,
   onToggleTheme,
-  mode,
+  target,
   syncState,
-  signedIn,
-  email,
-  onOpenAuth,
-  onSignOut,
+  onOpenStorage,
 }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur-xl">
@@ -98,28 +91,31 @@ export function AppHeader({
             </Tooltip>
           </TooltipProvider>
 
-          {mode === "cloud" ? (
-            <Badge
-              variant="outline"
-              className="hidden gap-1.5 border-border py-1.5 text-muted-foreground sm:flex"
-              aria-live="polite"
-            >
-              {syncState === "saving" ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Cloud className="size-3.5" />
-              )}
-              {SYNC_LABEL[syncState]}
-            </Badge>
-          ) : (
-            <Badge
-              variant="outline"
-              className="hidden gap-1.5 border-border py-1.5 text-muted-foreground sm:flex"
-            >
-              <HardDrive className="size-3.5" />
-              Demo mode — this browser only
-            </Badge>
-          )}
+          <TooltipProvider delayDuration={300}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onOpenStorage}
+                  className="gap-1.5 text-muted-foreground"
+                  aria-live="polite"
+                >
+                  {syncState === "saving" || syncState === "loading" ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : target === "none" ? (
+                    <HardDrive className="size-3.5" />
+                  ) : (
+                    <Cloud className="size-3.5" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {target === "none" ? "Saved in this browser" : SYNC_LABEL[syncState]}
+                  </span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Storage &amp; backup settings</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
 
           <Button variant="secondary" size="sm" onClick={onLoadDemo}>
             <Sparkles className="size-4" />
@@ -138,29 +134,6 @@ export function AppHeader({
               {hasKey ? "Gemini Key Connected" : "Built-in AI"}
             </span>
           </Button>
-
-          {signedIn ? (
-            <TooltipProvider delayDuration={300}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={onSignOut}
-                    aria-label="Sign out"
-                  >
-                    <LogOut className="size-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Sign out {email ?? ""}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          ) : (
-            <Button size="sm" onClick={onOpenAuth}>
-              <LogIn className="size-4" />
-              Sign in
-            </Button>
-          )}
         </div>
       </div>
     </header>

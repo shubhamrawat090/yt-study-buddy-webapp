@@ -9,7 +9,7 @@ import { NotesStudio } from "@/components/study/NotesStudio";
 import { BackupPanel } from "@/components/study/BackupPanel";
 import { GeminiKeyDialog } from "@/components/study/GeminiKeyDialog";
 import { AuthDialog } from "@/components/study/AuthDialog";
-import { MigrateDialog } from "@/components/study/MigrateDialog";
+import { StorageDialog } from "@/components/study/StorageDialog";
 import { StepCard } from "@/components/study/StepCard";
 import { WorkspaceRail } from "@/components/study/WorkspaceRail";
 import { useStudyBuddy } from "@/hooks/use-study-buddy";
@@ -38,18 +38,22 @@ function Index() {
   const { theme, toggleTheme } = useTheme();
   const [keyDialogOpen, setKeyDialogOpen] = useState(false);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
+  const [storageDialogOpen, setStorageDialogOpen] = useState(false);
 
   const {
     data,
     setData,
-    authReady,
+    hydrated,
     signedIn,
     email,
-    mode,
+    remote,
+    setRemote,
+    target,
+    online,
     syncState,
-    migrationOffer,
-    migrateLocalToCloud,
-    discardLocalMigration,
+    syncError,
+    lastSyncedAt,
+    syncNow,
     signOut,
     videos,
     activeVideo,
@@ -74,13 +78,6 @@ function Index() {
   const transcript = transcriptFor(activeVideo?.id ?? null);
   const notes = notesFor(activeVideo?.id ?? null);
 
-  const cloudLoading = signedIn && syncState === "loading";
-  const migrationCounts = {
-    videoCount: videos.length,
-    transcriptCount: data.transcripts.length,
-    noteCount: data.notes.length,
-  };
-
   return (
     <div className="min-h-screen bg-background text-foreground">
       <WorkspaceRail />
@@ -91,12 +88,9 @@ function Index() {
           hasKey={Boolean(preferences.geminiKey)}
           theme={theme}
           onToggleTheme={toggleTheme}
-          mode={mode}
+          target={target}
           syncState={syncState}
-          signedIn={signedIn}
-          email={email}
-          onOpenAuth={() => setAuthDialogOpen(true)}
-          onSignOut={() => void signOut()}
+          onOpenStorage={() => setStorageDialogOpen(true)}
         />
 
         <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 md:px-6 lg:px-8">
@@ -109,7 +103,7 @@ function Index() {
             />
           </div>
 
-        {!authReady || cloudLoading ? (
+        {!hydrated ? (
           <div className="rounded-lg border border-border/80 bg-card/70 p-10 text-center text-sm text-muted-foreground backdrop-blur-md">
             Loading your workspace…
           </div>
@@ -162,7 +156,7 @@ function Index() {
                 notes={notes}
                 geminiKey={preferences.geminiKey}
                 useJobs={signedIn}
-                cloudMode={mode === "cloud"}
+                cloudMode={target === "builtin"}
                 onOpenKey={() => setKeyDialogOpen(true)}
                 onSave={saveNote}
                 onDelete={deleteNote}
@@ -173,9 +167,9 @@ function Index() {
         <BackupPanel data={data} onImport={setData} />
 
           <p className="pb-6 text-center text-xs text-muted-foreground">
-          {signedIn
-            ? "Your workspace syncs to your account automatically. Export a backup any time."
-            : "Demo mode: all data lives in this browser's local storage. Sign in to sync it to your account."}
+          {target === "none"
+            ? "Everything is saved in this browser and works offline. Open the storage button to add a backup."
+            : "Saved in this browser and backed up in the background. Open the storage button to sync or change destination."}
         </p>
         </main>
       </div>
@@ -187,12 +181,23 @@ function Index() {
         onSave={(geminiKey) => patchPreferences({ geminiKey })}
       />
       <AuthDialog open={authDialogOpen} onOpenChange={setAuthDialogOpen} />
-      <MigrateDialog
-        open={migrationOffer}
-        busy={syncState === "saving"}
-        {...migrationCounts}
-        onMigrate={() => void migrateLocalToCloud()}
-        onDiscard={discardLocalMigration}
+      <StorageDialog
+        open={storageDialogOpen}
+        onOpenChange={setStorageDialogOpen}
+        remote={remote}
+        onChangeRemote={setRemote}
+        target={target}
+        syncState={syncState}
+        syncError={syncError}
+        lastSyncedAt={lastSyncedAt}
+        online={online}
+        signedIn={signedIn}
+        email={email}
+        onOpenAuth={() => setAuthDialogOpen(true)}
+        onSignOut={() => void signOut()}
+        onSyncNow={() => void syncNow()}
+        data={data}
+        onImport={setData}
       />
     </div>
   );
