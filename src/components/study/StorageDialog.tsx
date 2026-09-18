@@ -205,7 +205,27 @@ export function StorageDialog({
   const [url, setUrl] = useState(remote.supabaseUrl);
   const [key, setKey] = useState(remote.supabaseKey);
   const [showSteps, setShowSteps] = useState(false);
+  const [stepsHeight, setStepsHeight] = useState(360);
+  const stepsFrameRef = useRef<HTMLIFrameElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // The setup-steps page reports its own height so the iframe never shows
+  // a large awkward empty area below the content.
+  useEffect(() => {
+    if (!showSteps) return;
+    const onMessage = (event: MessageEvent) => {
+      if (
+        event.source === stepsFrameRef.current?.contentWindow &&
+        (event.data as { type?: string; height?: number } | null)?.type === "setup-doc-height" &&
+        typeof event.data.height === "number" &&
+        event.data.height > 0
+      ) {
+        setStepsHeight(Math.ceil(event.data.height));
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [showSteps]);
 
   const select = (value: RemoteTarget) =>
     onChangeRemote({ ...remote, target: value, supabaseUrl: url.trim(), supabaseKey: key.trim() });
