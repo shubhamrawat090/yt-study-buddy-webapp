@@ -87,17 +87,23 @@ export async function pushCustom(
 
 async function describe(res: Response) {
   let detail = "";
+  let code = "";
   try {
-    const payload = (await res.json()) as { message?: string; hint?: string };
+    const payload = (await res.json()) as { message?: string; hint?: string; code?: string };
     detail = payload.message ?? "";
+    code = payload.code ?? "";
   } catch {
     detail = await res.text().catch(() => "");
   }
-  if (res.status === 404 || /study_buddy_state/.test(detail)) {
+  // PostgREST reports a genuinely missing table as PGRST205 / "Could not find the table".
+  if (code === "PGRST205" || /could not find the table/i.test(detail)) {
     return "Table not found. Run the setup script in your Supabase project first.";
   }
-  if (res.status === 401 || res.status === 403) {
-    return "Your project rejected the key. Check the URL and anon key.";
+  if (res.status === 401 || res.status === 403 || /permission denied/i.test(detail)) {
+    return `Your project rejected the request${detail ? ` — ${detail}` : ""}. Re-run the setup script (it grants access to the table) and check the URL and key.`;
+  }
+  if (res.status === 404) {
+    return "Your project URL didn't respond. Check the project URL.";
   }
   return detail || `Request failed (${res.status}).`;
 }
