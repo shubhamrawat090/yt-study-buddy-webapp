@@ -75,7 +75,6 @@ function Index() {
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         <SourcePanel
           step={1}
-          workspace={workspace}
           videos={videos}
           onPatchWorkspace={patchWorkspace}
           onAddVideo={addVideo}
@@ -104,20 +103,6 @@ function Index() {
 
         <StepCard
           step={2}
-          title="Course Modules"
-          description="Add, edit, reorder, and tick off every video in the course."
-        >
-          <VideoManager
-            videos={videos}
-            onAdd={addVideo}
-            onUpdate={updateVideo}
-            onDelete={deleteVideo}
-            onMove={moveVideo}
-          />
-        </StepCard>
-
-        <StepCard
-          step={3}
           title="Study Plan & Time Estimates"
           description="See how long the course takes at each playback speed and when you'll finish."
         >
