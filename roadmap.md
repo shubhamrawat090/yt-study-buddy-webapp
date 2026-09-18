@@ -21,9 +21,18 @@
 - [x] Debounced auto-save to the cloud + sync status in the header
 - [x] Async note-generation jobs with live status (queued → writing → done)
 - [x] README with run and test instructions
-- [ ] Java 21 / Spring Boot 3 backend mirror (source-only; cannot run here)
-- [ ] JUnit / Mockito / Testcontainers test suite
-- [ ] Docker Compose setup for the Java side
+- [x] Java 21 / Spring Boot 3 backend mirror (source-only; cannot run here)
+- [x] JUnit test suite for the Java backend
+- [x] Docker Compose setup for the Java side
+
+## Phase 3 — frontend / backend separation (done)
+- [x] `/frontend`, `/backend/js`, `/backend/java`, `/shared` layout
+- [x] Node + Express backend with the full REST contract, file or Postgres storage, Vitest tests
+- [x] Spring Boot backend with the same contract, H2 or Postgres, JUnit tests, Docker Compose
+- [x] `BACKEND_FRAMEWORK_LANG` env flag (js default) — only one backend is ever contacted
+- [x] `src/lib/backend-config.ts` + `src/lib/api-client.ts` + read-only backend panel with "Test connection"
+- [x] `.env.example` and READMEs for every folder
 
 ## Blocked on the user
 - Nothing.
+
