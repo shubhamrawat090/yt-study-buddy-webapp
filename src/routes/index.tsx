@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppHeader } from "@/components/study/AppHeader";
 import { SourcePanel } from "@/components/study/SourcePanel";
@@ -7,13 +7,21 @@ import { StudyPlanPanel } from "@/components/study/StudyPlanPanel";
 import { TranscriptPanel } from "@/components/study/TranscriptPanel";
 import { NotesStudio } from "@/components/study/NotesStudio";
 import { BackupPanel } from "@/components/study/BackupPanel";
-import { GeminiKeyDialog } from "@/components/study/GeminiKeyDialog";
-import { AuthDialog } from "@/components/study/AuthDialog";
-import { StorageDialog } from "@/components/study/StorageDialog";
+import { WorkspaceSkeleton } from "@/components/study/WorkspaceSkeleton";
 import { StepCard } from "@/components/study/StepCard";
 import { WorkspaceRail } from "@/components/study/WorkspaceRail";
 import { useStudyBuddy } from "@/hooks/use-study-buddy";
 import { useTheme } from "@/hooks/use-theme";
+
+const GeminiKeyDialog = lazy(() =>
+  import("@/components/study/GeminiKeyDialog").then((m) => ({ default: m.GeminiKeyDialog })),
+);
+const AuthDialog = lazy(() =>
+  import("@/components/study/AuthDialog").then((m) => ({ default: m.AuthDialog })),
+);
+const StorageDialog = lazy(() =>
+  import("@/components/study/StorageDialog").then((m) => ({ default: m.StorageDialog })),
+);
 
 const title = "YT Study-Buddy — Turn YouTube lectures into study notes";
 const description =
