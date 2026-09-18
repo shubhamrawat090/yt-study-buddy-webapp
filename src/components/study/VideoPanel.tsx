@@ -38,7 +38,6 @@ export function VideoPanel({
     const el = stripRef.current;
     if (!el) return;
     drag.current = { active: true, startX: e.clientX, scrollStart: el.scrollLeft, moved: false };
-    el.setPointerCapture(e.pointerId);
   };
   const onStripPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const el = stripRef.current;
