@@ -210,7 +210,7 @@ export class YoutubeTranscriptLibProvider implements TranscriptProvider {
     diagnostic?: string,
   ): Transcript {
     const isDev =
-      typeof process !== "undefined" && process.env?.NODE_ENV !== "production";
+      typeof process !== "undefined" && process.env?.["NODE_ENV"] !== "production";
     // Dev-only: surface the diagnostic identifier in the message the app shows.
     const userMessage = isDev && diagnostic ? `${message} [diagnostic: ${diagnostic}]` : message;
     return {
