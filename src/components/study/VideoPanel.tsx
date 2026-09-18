@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, ListVideo, Play, Tv } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +28,29 @@ export function VideoPanel({
   const isPlaylist = videos.length > 1;
   const embed = embedUrl(activeVideo.youtubeId);
 
+  // Click-and-drag to scroll the horizontal strip (mouse only;
+  // touch already scrolls natively).
+  const stripRef = useRef<HTMLDivElement>(null);
+  const drag = useRef({ active: false, startX: 0, scrollStart: 0, moved: false });
+
+  const onStripPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    const el = stripRef.current;
+    if (!el) return;
+    drag.current = { active: true, startX: e.clientX, scrollStart: el.scrollLeft, moved: false };
+    el.setPointerCapture(e.pointerId);
+  };
+  const onStripPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = stripRef.current;
+    if (!drag.current.active || !el) return;
+    const dx = e.clientX - drag.current.startX;
+    if (Math.abs(dx) > 5) drag.current.moved = true;
+    el.scrollLeft = drag.current.scrollStart - dx;
+  };
+  const endStripDrag = () => {
+    drag.current.active = false;
+  };
+
   const go = (delta: number) => {
     const next = videos[index + delta];
     if (next) {
@@ -37,6 +60,11 @@ export function VideoPanel({
   };
 
   const pick = (id: string) => {
+    // Ignore clicks that were actually the end of a drag-scroll.
+    if (drag.current.moved) {
+      drag.current.moved = false;
+      return;
+    }
     setPlaying(false);
     onSelect(id);
   };
@@ -157,7 +185,7 @@ export function VideoPanel({
                   {index + 1} / {videos.length}
                 </span>
               </div>
-              <div className="max-h-[26rem] overflow-y-auto">
+              <div className="scrollbar-subtle max-h-[26rem] overflow-y-auto">
                 {videos.map((video, i) => (
                   <button
                     key={video.id}
@@ -216,9 +244,15 @@ export function VideoPanel({
               <span className="text-sm text-muted-foreground">
                 Course Modules ({videos.length} Videos)
               </span>
-              <span className="text-xs text-info">Scroll sideways, tap to switch</span>
             </div>
-            <div className="-mx-5 overflow-x-auto px-5 pb-2">
+            <div
+              ref={stripRef}
+              onPointerDown={onStripPointerDown}
+              onPointerMove={onStripPointerMove}
+              onPointerUp={endStripDrag}
+              onPointerCancel={endStripDrag}
+              className="scrollbar-subtle -mx-5 cursor-grab touch-pan-x select-none overflow-x-auto px-5 pb-2 active:cursor-grabbing"
+            >
               <div className="flex w-max gap-3">
                 {videos.map((video, i) => (
                   <button

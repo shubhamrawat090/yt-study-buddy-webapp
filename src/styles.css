@@ -120,3 +120,27 @@
     color: var(--color-foreground);
   }
 }
+
+/*
+ * Subtle-but-visible scrollbar: blends into the dark background while
+ * still clearly showing the scroll position. Firefox + WebKit.
+ */
+@utility scrollbar-subtle {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.38 0.03 265 / 0.9) transparent;
+
+  &::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: oklch(0.38 0.03 265 / 0.9);
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: oklch(0.48 0.035 265 / 1);
+  }
+}
