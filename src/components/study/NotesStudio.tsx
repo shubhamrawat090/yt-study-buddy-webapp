@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { StepCard } from "./StepCard";
-import { NOTE_FORMATS } from "@/lib/note-formats";
+import { NOTE_FORMATS, promptForFormat } from "@/lib/note-formats";
 import { generateNotes } from "@/lib/ai.functions";
 import { createNoteJob, getNoteJob, processNoteJob } from "@/lib/note-jobs.functions";
 import type { NoteJobStatus } from "@/lib/note-jobs.functions";
@@ -62,6 +62,11 @@ export function NotesStudio({
   const [loading, setLoading] = useState(false);
   const [job, setJob] = useState<ActiveJob | null>(null);
   const [viewMode, setViewMode] = useState<"text" | "preview">("text");
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [promptText, setPromptText] = useState(() => promptForFormat("comprehensive", ""));
+  const [promptDirty, setPromptDirty] = useState(false);
+
+  const defaultPrompt = promptForFormat(format, video?.title ?? "");
 
   const runGenerate = useServerFn(generateNotes);
   const runCreateJob = useServerFn(createNoteJob);
@@ -78,6 +83,12 @@ export function NotesStudio({
     setJob(null);
     jobCancelledRef.current = true;
   }, [video?.id]);
+
+  // A new format (or video) resets any prompt customisation to the default.
+  useEffect(() => {
+    setPromptText(promptForFormat(format, video?.title ?? ""));
+    setPromptDirty(false);
+  }, [format, video?.id]);
 
   const ready = transcript.trim().length >= 40;
 
@@ -129,14 +140,25 @@ export function NotesStudio({
         setJob({ id: created.id, status: "pending" });
         // Fire-and-forget: the job processor updates the row; we watch it below.
         void runProcessJob({
-          data: { jobId: created.id, transcript, geminiKey },
+          data: {
+            jobId: created.id,
+            transcript,
+            geminiKey,
+            customPrompt: promptDirty ? promptText : null,
+          },
         }).catch(() => {
           /* failures land on the job row and surface via polling */
         });
         await pollJob(created.id);
       } else {
         const result = await runGenerate({
-          data: { transcript, format, videoTitle: video.title, geminiKey },
+          data: {
+            transcript,
+            format,
+            videoTitle: video.title,
+            geminiKey,
+            customPrompt: promptDirty ? promptText : null,
+          },
         });
         setContent(result.content);
         setProvider(result.provider);
@@ -206,12 +228,55 @@ export function NotesStudio({
         >
           Using {providerLabel} (click to change)
         </button>
+        <button
+          type="button"
+          onClick={() => setPromptOpen((open) => !open)}
+          aria-expanded={promptOpen}
+          className="text-sm text-info underline-offset-4 hover:underline"
+        >
+          {promptDirty ? "Edit Prompt (customized)" : "Edit Prompt"}
+        </button>
         {!ready ? (
           <span className="text-sm italic text-muted-foreground">
             * Generate or paste a transcript above to enable this button.
           </span>
         ) : null}
       </div>
+
+      {promptOpen ? (
+        <div className="mt-3 space-y-2 rounded-md border border-border bg-muted/30 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-medium">Instructions sent to the AI</p>
+            {promptDirty ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setPromptText(defaultPrompt);
+                  setPromptDirty(false);
+                }}
+              >
+                Reset to default
+              </Button>
+            ) : null}
+          </div>
+          <Textarea
+            value={promptText}
+            rows={8}
+            className="font-mono text-xs"
+            aria-label="AI prompt instructions"
+            onChange={(e) => {
+              setPromptText(e.target.value);
+              setPromptDirty(e.target.value !== defaultPrompt);
+            }}
+          />
+          <p className="text-xs text-muted-foreground">
+            The video transcript is added below these instructions automatically — no need to paste
+            it here. Edits apply to the next generation.
+          </p>
+        </div>
+      ) : null}
 
       {job ? (
         <p
