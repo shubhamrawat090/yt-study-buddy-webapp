@@ -66,20 +66,22 @@ function buildSetupDoc(sql: string, dark: boolean): string {
     ol { margin: 0 0 12px; padding-left: 20px; }
     li { margin-bottom: 5px; color: ${text}; }
     li::marker { color: ${accent}; font-weight: 700; }
-    li.step2 { display: block; }
-    .step2-row { display: flex; align-items: flex-start; gap: 10px; }
-    .step2-text { flex: 1; min-width: 0; }
-    .step2-actions { display: flex; gap: 6px; flex-shrink: 0; padding-top: 1px; }
-    button { border: 1px solid ${accent}; border-radius: 6px; padding: 3px 9px; font-size: 11px; font-weight: 700;
-      cursor: pointer; white-space: nowrap; background: transparent; color: ${accent}; }
-    button:hover { background: ${accent}; color: #fff; }
-    button.copied { border-color: ${muted}; color: ${muted}; cursor: default; background: transparent; }
-    .script { display: none; margin: 8px 0 4px; border: 1px solid ${border}; border-radius: 8px;
+    .script { margin: 8px 0 4px; border: 1px solid ${border}; border-radius: 8px;
       background: ${surface}; overflow: hidden; }
-    .script.open { display: block; }
     .script-head { display: flex; align-items: center; justify-content: space-between;
-      padding: 6px 10px; border-bottom: 1px solid ${border}; }
-    .script-head span { font-size: 11px; font-weight: 700; color: ${muted}; letter-spacing: 0.04em; }
+      width: 100%; padding: 7px 10px; border: 0; background: transparent; cursor: pointer;
+      font-family: inherit; text-align: left; }
+    .script-head:hover { background: ${accent}14; }
+    .script-title { font-size: 11px; font-weight: 700; color: ${accent}; letter-spacing: 0.05em;
+      display: inline-flex; align-items: center; gap: 6px; }
+    .chev { font-size: 10px; color: ${muted}; transition: transform 150ms ease; }
+    .script.open .chev { transform: rotate(90deg); }
+    .copy-btn { border: 1px solid ${accent}; border-radius: 6px; padding: 3px 9px; font-size: 11px;
+      font-weight: 700; white-space: nowrap; background: transparent; color: ${accent}; cursor: pointer; }
+    .copy-btn:hover { background: ${accent}; color: #fff; }
+    .copy-btn.copied { border-color: ${muted}; color: ${muted}; cursor: default; background: transparent; }
+    .script-body { display: none; border-top: 1px solid ${border}; }
+    .script.open .script-body { display: block; }
     pre { margin: 0; padding: 10px 12px; overflow: auto; max-height: 170px;
       font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: 11.5px; line-height: 1.6;
       color: ${text}; white-space: pre; }
@@ -87,38 +89,36 @@ function buildSetupDoc(sql: string, dark: boolean): string {
   </style></head><body>
     <h3>Set up your own database</h3>
     <ol>${renderedSteps}</ol>
+    ${scriptBox}
     <p class="note">You only run the script once. The publishable key is safe to keep in your browser \u2014 it can only touch the table the script above created. Your URL and key never leave this browser.</p>
     <script>
       var sqlText = ${JSON.stringify(sql)};
       var scriptBox = document.getElementById("script");
       var toggle = document.getElementById("toggle");
-      toggle.addEventListener("click", function () {
+      toggle.addEventListener("click", function (e) {
+        if (e.target.closest(".copy-btn")) return;
         var open = scriptBox.classList.toggle("open");
         toggle.setAttribute("aria-expanded", open ? "true" : "false");
-        toggle.textContent = open ? "Setup Script \\u25BE" : "Setup Script \\u25B8";
         if (open) scriptBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
-      function wireCopy(id) {
-        document.getElementById(id).addEventListener("click", function () {
-          var done = function () {
-            this.textContent = "Copied";
-            this.classList.add("copied");
-            var b = this;
-            setTimeout(function () { b.textContent = "Copy script"; b.classList.remove("copied"); }, 2000);
-          };
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(sqlText).then(done.bind(this), function () { fallback.call(this); }.bind(this));
-          } else { fallback.call(this); }
-          function fallback() {
-            var ta = document.createElement("textarea");
-            ta.value = sqlText; document.body.appendChild(ta); ta.select();
-            try { document.execCommand("copy"); done.call(this); } catch (e) {}
-            document.body.removeChild(ta);
-          }
-        });
-      }
-      wireCopy("copy");
-      wireCopy("copy2");
+      var copyBtn = document.getElementById("copy");
+      copyBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var done = function () {
+          copyBtn.textContent = "Copied";
+          copyBtn.classList.add("copied");
+          setTimeout(function () { copyBtn.textContent = "Copy script"; copyBtn.classList.remove("copied"); }, 2000);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(sqlText).then(done, fallback);
+        } else { fallback(); }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = sqlText; document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); done(); } catch (err) {}
+          document.body.removeChild(ta);
+        }
+      });
     <\/script>
   </body></html>`;
 }
