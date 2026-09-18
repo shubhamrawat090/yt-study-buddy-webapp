@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Download, Eye, Loader2, Pencil, Save, Sparkles, Trash2 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+
+const MarkdownView = lazy(() => import("@/components/study/MarkdownView"));
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -258,7 +258,11 @@ export function NotesStudio({
             />
           ) : (
             <article className="markdown-preview scrollbar-subtle min-h-96 max-h-[38rem] overflow-auto rounded-md border border-border bg-background p-5 text-sm leading-7">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+              <Suspense
+                fallback={<p className="text-sm text-muted-foreground">Rendering preview…</p>}
+              >
+                <MarkdownView content={content} />
+              </Suspense>
             </article>
           )}
           <div className="flex flex-wrap justify-end gap-2">
