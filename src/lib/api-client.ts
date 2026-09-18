@@ -13,6 +13,7 @@ import type {
   StudyBuddyData,
   TranscriptRecord,
 } from "./types";
+import type { Transcript } from "../../shared/transcript";
 
 const TIMEOUT_MS = 120_000;
 const USER_ID = "local";
@@ -98,7 +99,7 @@ export function fetchPlaylist(playlistId: string) {
 }
 
 export function fetchTranscript(youtubeId: string) {
-  return request<Pick<TranscriptRecord, "content"> & { language: string | null; error?: string }>(
+  return request<Transcript>(
     `/api/youtube/transcript?youtubeId=${encodeURIComponent(youtubeId)}`,
     { method: "GET" },
   );
