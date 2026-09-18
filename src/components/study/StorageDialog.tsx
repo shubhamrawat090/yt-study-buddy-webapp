@@ -222,7 +222,17 @@ export function StorageDialog({
         typeof event.data.height === "number" &&
         event.data.height > 0
       ) {
-        setStepsHeight(Math.ceil(event.data.height) + 4);
+        // Fit the panel to its content, but never let the outer dialog grow
+        // past its height cap — a real overflow scrolls inside the panel.
+        const frame = stepsFrameRef.current;
+        const dialog = frame?.closest('[role="dialog"]');
+        let next = Math.ceil(event.data.height) + 4;
+        if (frame && dialog) {
+          const usedElsewhere = dialog.scrollHeight - frame.offsetHeight;
+          const budget = dialog.clientHeight - usedElsewhere;
+          next = Math.min(next, Math.max(160, Math.floor(budget)));
+        }
+        setStepsHeight(next);
       }
     };
     window.addEventListener("message", onMessage);
