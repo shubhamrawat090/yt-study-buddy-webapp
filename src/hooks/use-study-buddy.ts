@@ -403,45 +403,36 @@ export function useStudyBuddy() {
     [data.notes],
   );
 
-  /** Copies the browser workspace into the signed-in account. */
-  const migrateLocalToCloud = useCallback(async () => {
-    const local = persistence.load();
-    if (!hasMigratableData(local)) {
-      setMigrationOffer(false);
-      return;
-    }
+  /** Pushes the browser copy to the remote target right now. */
+  const backupNow = useCallback(async () => {
+    if (target === "none") return;
     setSyncState("saving");
+    setSyncError(null);
     try {
-      await saveCloud({ data: local });
-      cloudLoadedRef.current = true;
-      skipNextSaveRef.current = true;
-      setData(normalizeData(local));
-      setMigrationOffer(false);
+      await pushRemote(dataRef.current);
       setSyncState("saved");
-    } catch {
+    } catch (error) {
+      setSyncError(error instanceof Error ? error.message : "Backup failed.");
       setSyncState("error");
     }
-  }, [saveCloud]);
-
-  /** Ignores the local data and starts the account empty. */
-  const discardLocalMigration = useCallback(() => {
-    setMigrationOffer(false);
-    cloudLoadedRef.current = true;
-    skipNextSaveRef.current = true;
-    setData(createEmptyData());
-  }, []);
+  }, [target, pushRemote]);
 
   return {
     data,
     setData,
+    hydrated,
     authReady,
     signedIn,
     email,
-    mode,
+    remote,
+    setRemote,
+    target,
+    online,
     syncState,
-    migrationOffer,
-    migrateLocalToCloud,
-    discardLocalMigration,
+    syncError,
+    lastSyncedAt,
+    syncNow,
+    backupNow,
     signOut,
     videos,
     activeVideo,
