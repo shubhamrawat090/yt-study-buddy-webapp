@@ -114,10 +114,10 @@ export function AppHeader({
                 </Button>
               </TooltipTrigger>
               <TooltipContent className="text-center">
-                <span className="block text-xs font-bold tracking-wide text-primary">
+                <span className="block text-xs font-bold tracking-wide text-primary-foreground">
                   BYOB — Bring Your Own Backend
                 </span>
-                Storage &amp; backup settings
+                <span className="text-primary-foreground/80">Storage &amp; backup settings</span>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -126,19 +126,31 @@ export function AppHeader({
             <Sparkles className="size-4" />
             Load Demo Course
           </Button>
-          <Button variant="secondary" size="sm" onClick={onOpenKey}>
-            <KeyRound className="size-4" />
-            <span className="flex items-center gap-1.5">
-              <span
-                className={
-                  hasKey
-                    ? "size-2 rounded-full bg-primary"
-                    : "size-2 rounded-full bg-primary/60"
-                }
-              />
-              {hasKey ? "Gemini Key Connected" : "Built-in AI"}
-            </span>
-          </Button>
+          <TooltipProvider delayDuration={300}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="secondary" size="sm" onClick={onOpenKey}>
+                  <KeyRound className="size-4" />
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className={
+                        hasKey
+                          ? "size-2 rounded-full bg-primary"
+                          : "size-2 rounded-full bg-primary/60"
+                      }
+                    />
+                    {hasKey ? "Gemini Key Connected" : "Built-in AI"}
+                  </span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className="text-center">
+                <span className="block text-xs font-bold tracking-wide text-primary-foreground">
+                  BYOai — Bring Your Own AI
+                </span>
+                <span className="text-primary-foreground/80">AI provider settings</span>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </div>
     </header>
