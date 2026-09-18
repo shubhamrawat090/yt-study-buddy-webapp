@@ -31,7 +31,7 @@ export function VideoPanel({
   // Click-and-drag to scroll (mouse only; touch scrolls natively).
   // Pointer capture is taken only once movement passes the threshold,
   // so a plain click still reaches the card buttons.
-  const makeDragScroll = (axis: "x" | "y") => {
+  const useDragScroll = (axis: "x" | "y") => {
     const ref = useRef<HTMLDivElement>(null);
     const drag = useRef({ active: false, start: 0, scrollStart: 0, moved: false });
 
@@ -78,8 +78,8 @@ export function VideoPanel({
     return { ref, drag, onPointerDown, onPointerMove, endDrag };
   };
 
-  const strip = makeDragScroll("x");
-  const sidebar = makeDragScroll("y");
+  const strip = useDragScroll("x");
+  const sidebar = useDragScroll("y");
 
   const go = (delta: number) => {
     const next = videos[index + delta];
