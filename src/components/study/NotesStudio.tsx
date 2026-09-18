@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { Download, Loader2, Save, Sparkles, Trash2 } from "lucide-react";
+import { Download, Eye, Loader2, Pencil, Save, Sparkles, Trash2 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -47,11 +49,13 @@ export function NotesStudio({
   const [provider, setProvider] = useState<AiProviderId>("mock");
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [viewMode, setViewMode] = useState<"text" | "preview">("text");
   const runGenerate = useServerFn(generateNotes);
 
   useEffect(() => {
     setContent("");
     setActiveNoteId(null);
+    setViewMode("text");
   }, [video?.id]);
 
   const ready = transcript.trim().length >= 40;
@@ -154,12 +158,42 @@ export function NotesStudio({
 
       {content ? (
         <div className="mt-5 space-y-3">
-          <Textarea
-            value={content}
-            rows={16}
-            className="font-mono text-sm"
-            onChange={(e) => setContent(e.target.value)}
-          />
+          <div className="flex justify-end">
+            <div className="flex rounded-md border border-border bg-muted/40 p-1" aria-label="Notes view">
+              <Button
+                type="button"
+                size="sm"
+                variant={viewMode === "text" ? "secondary" : "ghost"}
+                aria-pressed={viewMode === "text"}
+                onClick={() => setViewMode("text")}
+              >
+                <Pencil className="size-4" />
+                Text
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={viewMode === "preview" ? "secondary" : "ghost"}
+                aria-pressed={viewMode === "preview"}
+                onClick={() => setViewMode("preview")}
+              >
+                <Eye className="size-4" />
+                Preview
+              </Button>
+            </div>
+          </div>
+          {viewMode === "text" ? (
+            <Textarea
+              value={content}
+              rows={16}
+              className="font-mono text-sm"
+              onChange={(e) => setContent(e.target.value)}
+            />
+          ) : (
+            <article className="markdown-preview scrollbar-subtle min-h-96 max-h-[38rem] overflow-auto rounded-md border border-border bg-background p-5 text-sm leading-7">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+            </article>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={save}>
               <Save className="size-4" />
