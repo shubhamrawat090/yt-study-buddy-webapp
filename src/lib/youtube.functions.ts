@@ -3,7 +3,7 @@ import { z } from "zod";
 import { YouTubeTranscriptProvider } from "../../shared/youtube-transcript-provider";
 import type { Transcript } from "../../shared/transcript";
 
-const VideoIdInput = z.object({ youtubeId: z.string().min(5).max(20) });
+const VideoIdInput = z.object({ youtubeId: z.string().max(200) });
 
 export interface VideoMeta {
   title: string | null;

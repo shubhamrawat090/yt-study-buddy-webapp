@@ -57,7 +57,7 @@ export function createApp() {
 
   app.get("/api/youtube/transcript", async (req, res, next) => {
     try {
-      const id = z.string().min(5).max(20).parse(req.query["youtubeId"]);
+      const id = z.string().max(200).parse(req.query["youtubeId"]);
       res.json(await fetchTranscript(id));
     } catch (err) {
       next(err);

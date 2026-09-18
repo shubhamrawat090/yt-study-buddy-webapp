@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 
 /** Mirrors src/lib/youtube.functions.ts — no YouTube API key required. */
 @Service
-public class YoutubeService {
+public class YoutubeService implements TranscriptProvider {
   private static final String BROWSER_UA =
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
@@ -143,8 +143,24 @@ public class YoutubeService {
                   "clientName", "WEB", "clientVersion", "2.20240726.00.00", "hl", "en", "gl",
                   "US")));
 
-  /** Never throws — returns a friendly error so manual paste always works. */
+  private TranscriptResponse transcriptFailure(
+      String status, String code, String message, Integer httpStatus) {
+    return new TranscriptResponse(
+        status, "", null, "youtube-captions", code, message, httpStatus, message);
+  }
+
+  @Override
+  public TranscriptResponse getTranscript(String youtubeId) {
+    return fetchTranscript(youtubeId);
+  }
+
+  /** Returns a structured outcome so callers can distinguish each failure class. */
   public TranscriptResponse fetchTranscript(String youtubeId) {
+    if (youtubeId == null || !youtubeId.matches("[\\w-]{11}")) {
+      return transcriptFailure(
+          "invalid_video_id", "INVALID_VIDEO_ID",
+          "Invalid YouTube URL or video ID. Check the link and try again.", null);
+    }
     JsonNode tracks = null;
     for (Map<String, Object> client : PLAYER_CLIENTS) {
       try {
@@ -178,10 +194,9 @@ public class YoutubeService {
     }
 
     if (tracks == null) {
-      return new TranscriptResponse(
-          "",
-          null,
-          "YouTube didn't return captions for this video (it may have none, or YouTube blocked the request). Paste or upload a transcript instead.");
+      return transcriptFailure(
+          "provider_temporarily_failed", "PROVIDER_TEMPORARILY_FAILED",
+          "The transcript provider temporarily failed. Try again later, or paste or upload the transcript.", null);
     }
 
     JsonNode chosen = null;
@@ -204,8 +219,9 @@ public class YoutubeService {
 
     String baseUrl = chosen.path("baseUrl").asText("");
     if (baseUrl.isBlank()) {
-      return new TranscriptResponse(
-          "", null, "No usable caption track found. Paste or upload a transcript instead.");
+      return transcriptFailure(
+          "no_accessible_transcript", "NO_ACCESSIBLE_TRANSCRIPT",
+          "This video has no accessible transcript. You can paste or upload one instead.", null);
     }
 
     String xml;
@@ -218,13 +234,21 @@ public class YoutubeService {
               .build();
       HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
       if (response.statusCode() >= 400) {
-        return new TranscriptResponse(
-            "", null, "The caption download failed. Paste or upload a transcript instead.");
+        return transcriptFailure(
+            response.statusCode() == 403 || response.statusCode() == 429
+                ? "youtube_blocked" : "provider_temporarily_failed",
+            response.statusCode() == 403 || response.statusCode() == 429
+                ? "YOUTUBE_BLOCKED" : "PROVIDER_TEMPORARILY_FAILED",
+            response.statusCode() == 403 || response.statusCode() == 429
+                ? "YouTube blocked or rejected the transcript request. Try again later, or paste or upload the transcript."
+                : "The transcript provider temporarily failed. Try again later, or paste or upload the transcript.",
+            response.statusCode());
       }
       xml = response.body();
     } catch (Exception e) {
-      return new TranscriptResponse(
-          "", null, "Could not reach YouTube for this video. Paste the transcript instead.");
+      return transcriptFailure(
+          "provider_temporarily_failed", "PROVIDER_TEMPORARILY_FAILED",
+          "The transcript provider temporarily failed. Try again later, or paste or upload the transcript.", null);
     }
 
     StringBuilder out = new StringBuilder();
@@ -232,10 +256,13 @@ public class YoutubeService {
     appendMatches(out, xml, "<p[^>]*>([\\s\\S]*?)</p>");
     String content = out.toString().replaceAll("\\s+", " ").trim();
     if (content.isEmpty()) {
-      return new TranscriptResponse(
-          "", null, "The caption track was empty. Paste or upload a transcript instead.");
+      return transcriptFailure(
+          "no_accessible_transcript", "NO_ACCESSIBLE_TRANSCRIPT",
+          "The available caption track was empty. You can paste or upload a transcript instead.", null);
     }
-    return new TranscriptResponse(content, chosen.path("languageCode").asText(null), null);
+    return new TranscriptResponse(
+        "success", content, chosen.path("languageCode").asText(null),
+        "youtube-captions", null, "Transcript successfully retrieved.", null, null);
   }
 
   private void appendMatches(StringBuilder out, String xml, String regex) {
