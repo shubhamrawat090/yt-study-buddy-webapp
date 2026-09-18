@@ -5,6 +5,8 @@ import {
   Check,
   Cloud,
   Download,
+  Eye,
+  EyeOff,
   HardDrive,
   ListChecks,
   Loader2,
