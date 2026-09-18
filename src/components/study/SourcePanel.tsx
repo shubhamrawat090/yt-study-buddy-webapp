@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StepCard } from "./StepCard";
 import { parseYoutubeLink } from "@/lib/youtube";
-import { fetchVideoMeta } from "@/lib/youtube.functions";
+import { fetchPlaylistVideos, fetchVideoMeta } from "@/lib/youtube.functions";
 import type { StudyVideo, Workspace } from "@/lib/types";
 
 interface SourcePanelProps {
@@ -35,6 +35,7 @@ export function SourcePanel({
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const runMeta = useServerFn(fetchVideoMeta);
+  const runPlaylist = useServerFn(fetchPlaylistVideos);
 
   const load = async () => {
     const parsed = parseYoutubeLink(url);
@@ -42,11 +43,41 @@ export function SourcePanel({
       toast.error("Paste a YouTube video or playlist link.");
       return;
     }
-    if (parsed.playlistId && !parsed.videoId) {
-      onPatchWorkspace({ playlistUrl: url.trim() });
-      toast.info(
-        "Playlist saved. YouTube doesn't expose playlist contents without an API key — add each video below.",
-      );
+    if (parsed.playlistId) {
+      setLoading(true);
+      try {
+        const playlist = await runPlaylist({ data: { playlistId: parsed.playlistId } });
+        const existing = new Set(videos.map((v) => v.youtubeId));
+        let added = 0;
+        for (const item of playlist.items) {
+          if (existing.has(item.youtubeId)) continue;
+          existing.add(item.youtubeId);
+          added += 1;
+          onAddVideo({
+            title: item.title,
+            url: `https://www.youtube.com/watch?v=${item.youtubeId}&list=${parsed.playlistId}`,
+            youtubeId: item.youtubeId,
+            durationSeconds: item.durationSeconds,
+            ...(item.channel ? { channel: item.channel } : {}),
+          });
+        }
+        onPatchWorkspace({
+          playlistUrl: url.trim(),
+          ...(playlist.title ? { title: playlist.title } : {}),
+        });
+        toast.success(
+          added > 0
+            ? `Added ${added} video${added === 1 ? "" : "s"} from the playlist.`
+            : "Those playlist videos are already in this course.",
+        );
+        setUrl("");
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : "Couldn't read that playlist. Try again.",
+        );
+      } finally {
+        setLoading(false);
+      }
       return;
     }
     if (videos.some((v) => v.youtubeId === parsed.videoId)) {
@@ -98,21 +129,6 @@ export function SourcePanel({
           {loading ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
           Load video
         </Button>
-      </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Input
-          value={workspace.title}
-          aria-label="Course title"
-          placeholder="Course title"
-          onChange={(e) => onPatchWorkspace({ title: e.target.value })}
-        />
-        <Input
-          value={workspace.description}
-          aria-label="Course description"
-          placeholder="Short description"
-          onChange={(e) => onPatchWorkspace({ description: e.target.value })}
-        />
       </div>
     </StepCard>
   );
