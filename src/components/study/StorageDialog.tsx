@@ -58,7 +58,11 @@ function buildSetupDoc(sql: string, dark: boolean): string {
         <pre id="sql">${escapeHtml(sql)}</pre>
       </div>
     </div>`;
-  const renderedSteps = steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
+  const renderedSteps = (from: number, to: number) =>
+    steps
+      .slice(from, to)
+      .map((step) => `<li>${escapeHtml(step)}</li>`)
+      .join("");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     body { margin: 0; padding: 14px 16px; background: ${bg}; color: ${text};
       font-family: Manrope, ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 1.55; }
@@ -66,7 +70,7 @@ function buildSetupDoc(sql: string, dark: boolean): string {
     ol { margin: 0 0 12px; padding-left: 20px; }
     li { margin-bottom: 5px; color: ${text}; }
     li::marker { color: ${accent}; font-weight: 700; }
-    .script { margin: 8px 0 4px; border: 1px solid ${border}; border-radius: 8px;
+    .script { margin: -4px 0 12px; border: 1px solid ${border}; border-radius: 8px;
       background: ${surface}; overflow: hidden; }
     .script-head { display: flex; align-items: center; justify-content: space-between;
       width: 100%; padding: 7px 10px; border: 0; background: transparent; cursor: pointer;
@@ -88,8 +92,9 @@ function buildSetupDoc(sql: string, dark: boolean): string {
     .note { margin: 10px 0 0; color: ${muted}; font-size: 11.5px; }
   </style></head><body>
     <h3>Set up your own database</h3>
-    <ol>${renderedSteps}</ol>
+    <ol>${renderedSteps(0, 2)}</ol>
     ${scriptBox}
+    <ol start="3">${renderedSteps(2, 5)}</ol>
     <p class="note">You only run the script once. The publishable key is safe to keep in your browser \u2014 it can only touch the table the script above created. Your URL and key never leave this browser.</p>
     <script>
       var sqlText = ${JSON.stringify(sql)};
