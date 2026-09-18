@@ -10,6 +10,7 @@ import { BackupPanel } from "@/components/study/BackupPanel";
 import { GeminiKeyDialog } from "@/components/study/GeminiKeyDialog";
 import { StepCard } from "@/components/study/StepCard";
 import { useStudyBuddy } from "@/hooks/use-study-buddy";
+import { useTheme } from "@/hooks/use-theme";
 
 const title = "YT Study-Buddy — Turn YouTube lectures into study notes";
 const description =
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const store = useStudyBuddy();
+  const { theme, toggleTheme } = useTheme();
   const [keyDialogOpen, setKeyDialogOpen] = useState(false);
 
   const {
@@ -67,6 +69,8 @@ function Index() {
         onOpenKey={() => setKeyDialogOpen(true)}
         hasKey={Boolean(preferences.geminiKey)}
         mockMode={preferences.preferMock}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
