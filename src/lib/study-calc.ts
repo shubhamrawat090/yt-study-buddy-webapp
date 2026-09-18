@@ -40,6 +40,14 @@ export function formatMinutes(totalMinutes: number): string {
   return `${hours} hr ${minutes} min`;
 }
 
+export function formatCalendarDate(date: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
 export function watchTimeAtSpeed(totalDurationSeconds: number, speed: number): number {
   if (speed <= 0) return totalDurationSeconds;
   return Math.round(totalDurationSeconds / speed);
