@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { promptForFormat } from "./note-formats";
+import type { NoteFormat } from "./types";
 
 const NoteFormatSchema = z.enum([
   "comprehensive",
@@ -42,7 +43,8 @@ export const createNoteJob = createServerFn({ method: "POST" })
       video_id: data.videoId,
       video_title: data.videoTitle,
       format: data.format,
-      provider: data.geminiKey ? "gemini" : "builtin",
+      // The Gemini key never reaches the DB; result_provider is set on completion.
+      provider: "builtin",
       status: "pending",
     });
     if (error) throw new Error(error.message);
@@ -87,12 +89,12 @@ export const processNoteJob = createServerFn({ method: "POST" })
     if (touch.error) throw new Error(touch.error.message);
 
     try {
-      const system = promptForFormat(job.format, job.video_title);
+      const system = promptForFormat(job.format as NoteFormat, job.video_title);
       const { generateNoteContent } = await import("./ai.server");
       const result = await generateNoteContent({
         system,
         transcript: data.transcript,
-        geminiKey: data.geminiKey,
+        geminiKey: data.geminiKey ?? null,
       });
       const done = await supabase
         .from("note_jobs")
@@ -147,10 +149,10 @@ export const getNoteJob = createServerFn({ method: "GET" })
 
     return {
       id: job.id,
-      status: job.status,
+      status: job.status as NoteJobStatus,
       error: job.error ?? null,
       resultContent: job.result_content ?? null,
-      resultProvider: job.result_provider ?? null,
+      resultProvider: (job.result_provider ?? null) as NoteJobView["resultProvider"],
       updatedAt: job.updated_at,
     };
   });

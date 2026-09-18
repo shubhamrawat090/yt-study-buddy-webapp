@@ -35,6 +35,6 @@ export const generateNotes = createServerFn({ method: "POST" })
     return generateNoteContent({
       system,
       transcript: data.transcript,
-      geminiKey: data.geminiKey,
+      geminiKey: data.geminiKey ?? null,
     });
   });

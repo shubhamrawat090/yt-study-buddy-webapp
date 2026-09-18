@@ -61,7 +61,7 @@ export const loadStudyData = createServerFn({ method: "GET" })
           durationSeconds: v.duration_seconds ?? 0,
           order: v.order_index ?? 0,
           completed: v.completed ?? false,
-          channel: v.channel ?? undefined,
+          ...(v.channel ? { channel: v.channel } : {}),
           createdAt: v.created_at,
           updatedAt: v.updated_at,
         }),
