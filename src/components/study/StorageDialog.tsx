@@ -265,6 +265,20 @@ export function StorageDialog({
 
   const busy = syncState === "loading" || syncState === "saving";
 
+  const stepsFrame = remote.target === "custom" ? (
+    <iframe
+      ref={stepsFrameRef}
+      title="How to set up your own database"
+      srcDoc={buildSetupDoc(
+        CUSTOM_SETUP_SQL,
+        typeof document !== "undefined" &&
+          document.documentElement.classList.contains("dark"),
+      )}
+      style={{ height: stepsHeight }}
+      className="w-full rounded-md border border-border bg-background transition-[height] duration-200"
+    />
+  ) : null;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
