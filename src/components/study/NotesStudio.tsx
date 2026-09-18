@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { StepCard } from "./StepCard";
-import { NOTE_FORMATS, generateMockNotes } from "@/lib/mock-ai";
+import { NOTE_FORMATS } from "@/lib/note-formats";
 import { generateNotes } from "@/lib/ai.functions";
 import { downloadFile } from "@/lib/persistence";
 import { newId } from "@/lib/demo-data";
@@ -27,7 +27,6 @@ interface NotesStudioProps {
   transcript: string;
   notes: NoteRecord[];
   geminiKey: string | null;
-  preferMock: boolean;
   onOpenKey: () => void;
   onSave: (note: NoteRecord) => void;
   onDelete: (id: string) => void;
@@ -39,14 +38,13 @@ export function NotesStudio({
   transcript,
   notes,
   geminiKey,
-  preferMock,
   onOpenKey,
   onSave,
   onDelete,
 }: NotesStudioProps) {
   const [format, setFormat] = useState<NoteFormat>("comprehensive");
   const [content, setContent] = useState("");
-  const [provider, setProvider] = useState<AiProviderId>("mock");
+  const [provider, setProvider] = useState<AiProviderId>("builtin");
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [viewMode, setViewMode] = useState<"text" | "preview">("text");
@@ -60,11 +58,7 @@ export function NotesStudio({
 
   const ready = transcript.trim().length >= 40;
 
-  const providerLabel = preferMock
-    ? "Mock AI (offline demo)"
-    : geminiKey
-      ? "Your Gemini key"
-      : "Built-in AI";
+  const providerLabel = geminiKey ? "Your Gemini key" : "Built-in AI";
 
   const generate = async () => {
     if (!video || !ready) {
@@ -73,21 +67,14 @@ export function NotesStudio({
     }
     setLoading(true);
     try {
-      if (preferMock) {
-        const mock = generateMockNotes(transcript, format, video.title);
-        setContent(mock);
-        setProvider("mock");
-        toast.success("Mock notes generated.");
-      } else {
-        const result = await runGenerate({
-          data: { transcript, format, videoTitle: video.title, geminiKey },
-        });
-        setContent(result.content);
-        setProvider(result.provider);
-        toast.success(
-          result.provider === "gemini" ? "Notes generated with your Gemini key." : "Notes generated.",
-        );
-      }
+      const result = await runGenerate({
+        data: { transcript, format, videoTitle: video.title, geminiKey },
+      });
+      setContent(result.content);
+      setProvider(result.provider);
+      toast.success(
+        result.provider === "gemini" ? "Notes generated with your Gemini key." : "Notes generated.",
+      );
       setActiveNoteId(null);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Note generation failed.");

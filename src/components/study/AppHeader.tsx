@@ -13,7 +13,6 @@ interface AppHeaderProps {
   onLoadDemo: () => void;
   onOpenKey: () => void;
   hasKey: boolean;
-  mockMode: boolean;
   theme: Theme;
   onToggleTheme: () => void;
 }
@@ -22,7 +21,6 @@ export function AppHeader({
   onLoadDemo,
   onOpenKey,
   hasKey,
-  mockMode,
   theme,
   onToggleTheme,
 }: AppHeaderProps) {
@@ -77,14 +75,12 @@ export function AppHeader({
             <span className="flex items-center gap-1.5">
               <span
                 className={
-                  mockMode
-                    ? "size-2 rounded-full bg-warning"
-                    : hasKey
-                      ? "size-2 rounded-full bg-success"
-                      : "size-2 rounded-full bg-info"
+                  hasKey
+                    ? "size-2 rounded-full bg-success"
+                    : "size-2 rounded-full bg-info"
                 }
               />
-              {mockMode ? "Mock AI" : hasKey ? "Gemini Key Connected" : "Built-in AI"}
+              {hasKey ? "Gemini Key Connected" : "Built-in AI"}
             </span>
           </Button>
         </div>

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { promptForFormat } from "./mock-ai";
+import { promptForFormat } from "./note-formats";
 
 const NoteFormatSchema = z.enum([
   "comprehensive",
@@ -24,7 +24,6 @@ export interface GenerateNotesResult {
 
 /**
  * Provider chain: the user's own Gemini key wins; otherwise the built-in AI.
- * The Mock provider runs entirely in the browser (see mock-ai.ts).
  */
 export const generateNotes = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => GenerateNotesInput.parse(input))
@@ -41,7 +40,7 @@ export const generateNotes = createServerFn({ method: "POST" })
     const lovableKey = process.env["LOVABLE_API_KEY"];
     if (!lovableKey) {
       throw new Error(
-        "No AI is configured. Add your own Gemini API key, or switch on Mock AI.",
+        "No AI is configured. Add your own Gemini API key to generate notes.",
       );
     }
     const content = await callBuiltIn(lovableKey, system, transcript);
