@@ -95,6 +95,39 @@ export function useStudyBuddy() {
     [update],
   );
 
+  const replaceVideos = useCallback(
+    (
+      items: Array<
+        Omit<StudyVideo, "id" | "order" | "createdAt" | "updatedAt" | "completed"> & {
+          completed?: boolean;
+        }
+      >,
+    ) => {
+      const ts = new Date().toISOString();
+      const vids: StudyVideo[] = items.map((item, index) => ({
+        ...item,
+        id: newId("vid"),
+        completed: item.completed ?? false,
+        order: index,
+        createdAt: ts,
+        updatedAt: ts,
+      }));
+      const keptIds = new Set(vids.map((v) => v.id));
+      update((prev) => ({
+        ...prev,
+        workspace: {
+          ...prev.workspace,
+          videos: vids,
+          updatedAt: ts,
+        },
+        transcripts: prev.transcripts.filter((t) => keptIds.has(t.videoId)),
+        notes: prev.notes.filter((n) => keptIds.has(n.videoId)),
+        preferences: { ...prev.preferences, activeVideoId: vids[0]?.id ?? null },
+      }));
+    },
+    [update],
+  );
+
   const updateVideo = useCallback(
     (id: string, patch: Partial<StudyVideo>) =>
       update((prev) => ({
@@ -232,6 +265,7 @@ export function useStudyBuddy() {
     patchPreferences,
     setActiveVideo,
     addVideo,
+    replaceVideos,
     updateVideo,
     deleteVideo,
     moveVideo,
