@@ -224,6 +224,9 @@ export function StorageDialog({
   const [showUrl, setShowUrl] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
+  const [pinging, setPinging] = useState(false);
+  const [backendReachable, setBackendReachable] = useState<boolean | null>(null);
+
 
   // Saved values load from local storage after mount, so refill the boxes
   // whenever the dialog opens or the stored config changes.
