@@ -43,10 +43,27 @@ export function VideoPanel({
     const el = stripRef.current;
     if (!drag.current.active || !el) return;
     const dx = e.clientX - drag.current.startX;
-    if (Math.abs(dx) > 5) drag.current.moved = true;
-    el.scrollLeft = drag.current.scrollStart - dx;
+    if (!drag.current.moved && Math.abs(dx) > 5) {
+      drag.current.moved = true;
+      // Capture only once a real drag starts, so plain clicks still
+      // reach the card buttons.
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        /* pointer already released */
+      }
+    }
+    if (drag.current.moved) el.scrollLeft = drag.current.scrollStart - dx;
   };
-  const endStripDrag = () => {
+  const endStripDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = stripRef.current;
+    if (el && drag.current.moved) {
+      try {
+        el.releasePointerCapture(e.pointerId);
+      } catch {
+        /* not captured */
+      }
+    }
     drag.current.active = false;
   };
 
