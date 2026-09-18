@@ -61,7 +61,7 @@ function buildSetupDoc(sql: string, dark: boolean): string {
   const renderedSteps = (from: number, to: number) =>
     steps
       .slice(from, to)
-      .map((step) => `<li>${escapeHtml(step)}</li>`)
+      .map((step) => `<li>${step}</li>`)
       .join("");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     body { margin: 0; padding: 14px 16px; background: ${bg}; color: ${text};
@@ -70,6 +70,9 @@ function buildSetupDoc(sql: string, dark: boolean): string {
     ol { margin: 0 0 12px; padding-left: 20px; }
     li { margin-bottom: 5px; color: ${text}; }
     li::marker { color: ${accent}; font-weight: 700; }
+    li strong { color: ${accent}; font-weight: 700; }
+    li code { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px;
+      color: ${text}; background: ${accent}1f; border-radius: 4px; padding: 1px 5px; }
     .script { margin: -4px 0 12px; border: 1px solid ${border}; border-radius: 8px;
       background: ${surface}; overflow: hidden; }
     .script-head { display: flex; align-items: center; justify-content: space-between;
