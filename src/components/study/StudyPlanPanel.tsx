@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import {
   PLAYBACK_SPEEDS,
   dailyMinutesForTarget,
+  formatMinutes,
   formatLongDuration,
   projectedFinishDate,
   watchTimeAtSpeed,
@@ -109,13 +110,13 @@ export function StudyPlanPanel({ workspace, stats, onPatch, onMarkAll }: StudyPl
           </div>
           <div className="rounded-lg border border-border bg-secondary/40 p-3 text-sm">
             <p>
-              At {workspace.dailyMinutes} min/day and {speed}x you finish on{" "}
+              At {formatMinutes(workspace.dailyMinutes)} per day and {speed}x you finish on{" "}
               <span className="font-semibold">{finish.toLocaleDateString()}</span>.
             </p>
             {neededDaily ? (
               <p className="mt-2 text-muted-foreground">
                 To hit your target date, study about{" "}
-                <span className="font-semibold text-foreground">{neededDaily} min/day</span>.
+                <span className="font-semibold text-foreground">{formatMinutes(neededDaily)} per day</span>.
               </p>
             ) : workspace.targetDate ? (
               <p className="mt-2 text-warning">Your target date has passed.</p>
