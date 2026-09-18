@@ -76,8 +76,10 @@ from local storage — nothing breaks offline.
 3. `/backend/java` — Spring Boot 3 / Java 21: entities, repositories, services,
    controllers mirroring the same contract, JUnit 5 + Mockito tests, `docker-compose.yml`
    for Postgres, and a README with the no-Docker path.
-4. `src/lib/api-client.ts` + a **Backend** section in the settings panel to pick the mode
-   and base URL, with a "Test connection" button.
+4. `src/lib/backend-config.ts` (reads the flag, exports the one active base URL) and
+   `src/lib/api-client.ts`; the settings panel shows which backend is active, read-only,
+   with a "Test connection" button — switching is done in `.env`, not in the UI.
+
 5. `/frontend/README.md` and an updated root README explaining the layout and how to run
    each piece.
 
