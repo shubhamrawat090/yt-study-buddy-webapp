@@ -1,13 +1,56 @@
 import type {
   BackupFile,
   ImportSummary,
+  RemoteConfig,
   StudyBuddyData,
   StorageMode,
+  SyncMeta,
 } from "./types";
 import { createEmptyData } from "./demo-data";
 
 export const SCHEMA_VERSION = 1;
 const STORAGE_KEY = "yt-study-buddy:v1";
+const REMOTE_KEY = "yt-study-buddy:remote:v1";
+const META_KEY = "yt-study-buddy:sync-meta:v1";
+
+export const DEFAULT_REMOTE: RemoteConfig = {
+  target: "none",
+  supabaseUrl: "",
+  supabaseKey: "",
+  autoSync: true,
+};
+
+export function loadRemoteConfig(): RemoteConfig {
+  if (typeof window === "undefined") return DEFAULT_REMOTE;
+  try {
+    const raw = window.localStorage.getItem(REMOTE_KEY);
+    if (!raw) return DEFAULT_REMOTE;
+    return { ...DEFAULT_REMOTE, ...(JSON.parse(raw) as Partial<RemoteConfig>) };
+  } catch {
+    return DEFAULT_REMOTE;
+  }
+}
+
+export function saveRemoteConfig(config: RemoteConfig) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(REMOTE_KEY, JSON.stringify(config));
+}
+
+export function loadSyncMeta(): SyncMeta {
+  if (typeof window === "undefined") return { localUpdatedAt: null, lastSyncedAt: null };
+  try {
+    const raw = window.localStorage.getItem(META_KEY);
+    if (!raw) return { localUpdatedAt: null, lastSyncedAt: null };
+    return { localUpdatedAt: null, lastSyncedAt: null, ...(JSON.parse(raw) as Partial<SyncMeta>) };
+  } catch {
+    return { localUpdatedAt: null, lastSyncedAt: null };
+  }
+}
+
+export function saveSyncMeta(meta: SyncMeta) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(META_KEY, JSON.stringify(meta));
+}
 
 /**
  * Storage-agnostic contract. A SQL-backed provider can be added later without
