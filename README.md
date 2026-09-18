@@ -61,9 +61,42 @@ Open **AI settings** in the header (the button showing the current AI status):
 - `src/lib/persistence.ts` defines a storage interface with a local-storage implementation, so a database-backed provider can be added later without touching the UI.
 
 ```text
-src/
-  components/study/   UI panels (header, video, modules, plan, transcript, notes, backup)
-  hooks/              use-study-buddy: the local-first application store
-  lib/                types, YouTube parsing, time maths, persistence, AI
-  routes/index.tsx    the single-page study workflow
+frontend/           README — the frontend lives in /src (see below for why)
+src/                the frontend itself + Lovable's built-in server functions
+  components/study/ UI panels (header, video, modules, plan, transcript, notes, backup)
+  hooks/            use-study-buddy: the local-first application store
+  lib/              types, YouTube parsing, time maths, persistence, AI, api-client
+  routes/index.tsx  the single-page study workflow
+backend/js/         standalone Node + Express backend (default)
+backend/java/       standalone Spring Boot 3 / Java 21 backend
+shared/             types, AI prompts and study maths shared by frontend and backends
 ```
+
+Lovable's hosting requires `package.json`, `vite.config.ts` and `src/` to stay at the
+repository root, so the frontend code cannot physically move into `/frontend`;
+`frontend/README.md` documents exactly which files belong to it.
+
+## Choosing a backend
+
+The app works with **no backend at all** — everything is kept in your browser. When you do
+want a server, exactly one of the two runs, chosen by a single flag in `.env` (copy
+`.env.example` to get started):
+
+```dotenv
+BACKEND_FRAMEWORK_LANG=js      # js (default) or java
+VITE_BACKEND_FRAMEWORK_LANG=js
+BACKEND_JS_URL=http://localhost:4000
+BACKEND_JAVA_URL=http://localhost:8081
+```
+
+| Value | Backend | Start it with |
+| --- | --- | --- |
+| `js` (default, also used if the flag is missing) | `backend/js` | `cd backend/js && npm install && npm start` |
+| `java` | `backend/java` | `cd backend/java && mvn spring-boot:run` (or `docker compose up`) |
+
+Both expose the identical REST contract (`/api/health`, `/api/youtube/*`, `/api/notes`,
+`/api/notes/jobs`, `/api/state`), so switching is only ever an `.env` change and a restart.
+Open the storage button in the header to see which backend is active and press
+**Test connection** to check it is up. Java cannot be compiled or run inside Lovable — run
+it on your own machine.
+
