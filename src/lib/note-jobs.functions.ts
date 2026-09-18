@@ -64,6 +64,7 @@ export const processNoteJob = createServerFn({ method: "POST" })
         jobId: z.string().min(1),
         transcript: z.string().min(40),
         geminiKey: z.string().nullable().optional(),
+        customPrompt: z.string().min(1).max(4000).nullable().optional(),
       })
       .parse(input),
   )
@@ -89,7 +90,10 @@ export const processNoteJob = createServerFn({ method: "POST" })
     if (touch.error) throw new Error(touch.error.message);
 
     try {
-      const system = promptForFormat(job.format as NoteFormat, job.video_title);
+      const system =
+        data.customPrompt && data.customPrompt.trim().length > 0
+          ? data.customPrompt
+          : promptForFormat(job.format as NoteFormat, job.video_title);
       const { generateNoteContent } = await import("./ai.server");
       const result = await generateNoteContent({
         system,
