@@ -149,8 +149,8 @@ export function VideoPanel({
               <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                 Video preview &amp; thumbnail
               </span>
-              <div className="flex items-center gap-2">
-                <label className="mr-2 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground sm:mr-2">
                   <Checkbox
                     checked={activeVideo.completed}
                     onCheckedChange={(checked) => onToggleComplete(activeVideo.id, checked === true)}
