@@ -41,10 +41,11 @@ function buildSetupDoc(sql: string, dark: boolean): string {
   const border = dark ? "#334155" : "#E2E8F0";
   const accent = dark ? "#818CF8" : "#6366F1";
   const steps = [
-    "Open your Supabase project and go to the SQL Editor.",
-    "Paste the script below and run it — it creates the single table this app needs.",
-    "Copy your project URL and its publishable (anon) key from Project Settings → API.",
-    "Paste both on the left, press \u201CSave destination\u201D, then \u201CSync now\u201D.",
+    "Create a free account at supabase.com and press \u201CNew project\u201D (any name and password are fine \u2014 the free plan is enough).",
+    "Inside your project, click \u201CSQL Editor\u201D in the left sidebar, press \u201CNew query\u201D, paste the script below into the box, and press \u201CRun\u201D.",
+    "Get your Project URL: click the gear icon \u201CProject Settings\u201D at the bottom-left of your project, open \u201CData API\u201D, and copy the address under \u201CProject URL\u201D. It looks like https://abcd1234.supabase.co.",
+    "Get your key: in Project Settings, open \u201CAPI Keys\u201D and copy the \u201CPublishable key\u201D (it starts with sb_publishable_). Older projects call it the \u201Canon\u201D key \u2014 also fine. Never use the one called \u201Csecret\u201D or \u201Cservice_role\u201D \u2014 that one must stay private.",
+    "Paste the URL and the key into the two boxes on the left, press \u201CSave destination\u201D, then \u201CSync now\u201D.",
   ];
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     body { margin: 0; padding: 14px 16px; background: ${bg}; color: ${text};
@@ -74,7 +75,7 @@ function buildSetupDoc(sql: string, dark: boolean): string {
       </div>
       <pre id="sql">${escapeHtml(sql)}</pre>
     </div>
-    <p class="note">Run the script once. Your URL and key never leave this browser.</p>
+    <p class="note">You only run the script once. The publishable key is safe to keep in your browser \u2014 it can only touch the table the script above created. Your URL and key never leave this browser.</p>
     <script>
       var btn = document.getElementById("copy");
       btn.addEventListener("click", function () {
@@ -301,7 +302,7 @@ export function StorageDialog({
                   typeof document !== "undefined" &&
                     document.documentElement.classList.contains("dark"),
                 )}
-                className="h-80 w-full rounded-md border border-border bg-background"
+                className="h-[34rem] w-full rounded-md border border-border bg-background"
               />
             ) : null}
             <p className="text-xs text-muted-foreground">
