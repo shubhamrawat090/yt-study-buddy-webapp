@@ -287,11 +287,11 @@ export function VideoPanel({
               </span>
             </div>
             <div
-              ref={stripRef}
-              onPointerDown={onStripPointerDown}
-              onPointerMove={onStripPointerMove}
-              onPointerUp={endStripDrag}
-              onPointerCancel={endStripDrag}
+              ref={strip.ref}
+              onPointerDown={strip.onPointerDown}
+              onPointerMove={strip.onPointerMove}
+              onPointerUp={strip.endDrag}
+              onPointerCancel={strip.endDrag}
               className="scrollbar-subtle -mx-5 cursor-grab touch-pan-x select-none overflow-x-auto px-5 pb-2 active:cursor-grabbing"
             >
               <div className="flex w-max gap-3">
