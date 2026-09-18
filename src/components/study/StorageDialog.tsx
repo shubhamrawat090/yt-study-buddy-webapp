@@ -370,19 +370,7 @@ export function StorageDialog({
                 Save destination
               </Button>
             </div>
-            {showSteps ? (
-              <iframe
-                ref={stepsFrameRef}
-                title="How to set up your own database"
-                srcDoc={buildSetupDoc(
-                  CUSTOM_SETUP_SQL,
-                  typeof document !== "undefined" &&
-                    document.documentElement.classList.contains("dark"),
-                )}
-                style={{ height: stepsHeight }}
-                className="w-full rounded-md border border-border bg-background transition-[height] duration-200"
-              />
-            ) : null}
+            {showSteps ? stepsFrame : null}
             <p className="text-xs text-muted-foreground">
               Your URL and key stay in this browser only.
             </p>
