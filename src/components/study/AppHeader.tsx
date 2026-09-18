@@ -32,17 +32,22 @@ export function AppHeader({
             <Youtube className="size-6" />
           </span>
           <div className="min-w-0">
-            <h1 className="whitespace-nowrap text-lg font-semibold">YT Study-Buddy</h1>
+            <div className="flex items-center gap-3">
+              <h1 className="whitespace-nowrap text-lg font-semibold">YT Study-Buddy</h1>
+              <Badge className="hidden border border-primary/20 bg-primary/10 text-primary hover:bg-primary/10 lg:inline-flex">
+                Study Companion
+              </Badge>
+            </div>
             <p className="truncate text-xs text-muted-foreground">
               YouTube lecture transcript extraction and AI study notes
             </p>
+            <Badge className="mt-1 inline-flex border border-primary/20 bg-primary/10 text-primary hover:bg-primary/10 lg:hidden">
+              Study Companion
+            </Badge>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Badge className="border border-primary/20 bg-primary/10 text-primary hover:bg-primary/10">
-            Study Companion
-          </Badge>
           <TooltipProvider delayDuration={300}>
             <Tooltip>
               <TooltipTrigger asChild>
