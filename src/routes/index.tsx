@@ -112,9 +112,7 @@ function Index() {
           </div>
 
         {!hydrated ? (
-          <div className="rounded-lg border border-border/80 bg-card/70 p-10 text-center text-sm text-muted-foreground backdrop-blur-md">
-            Loading your workspace…
-          </div>
+          <WorkspaceSkeleton />
         ) : activeVideo ? (
           <VideoPanel
             workspace={workspace}
@@ -182,31 +180,37 @@ function Index() {
         </main>
       </div>
 
-      <GeminiKeyDialog
-        open={keyDialogOpen}
-        onOpenChange={setKeyDialogOpen}
-        geminiKey={preferences.geminiKey}
-        onSave={(geminiKey) => patchPreferences({ geminiKey })}
-      />
-      <AuthDialog open={authDialogOpen} onOpenChange={setAuthDialogOpen} />
-      <StorageDialog
-        open={storageDialogOpen}
-        onOpenChange={setStorageDialogOpen}
-        remote={remote}
-        onChangeRemote={setRemote}
-        target={target}
-        syncState={syncState}
-        syncError={syncError}
-        lastSyncedAt={lastSyncedAt}
-        online={online}
-        signedIn={signedIn}
-        email={email}
-        onOpenAuth={() => setAuthDialogOpen(true)}
-        onSignOut={() => void signOut()}
-        onSyncNow={() => void syncNow()}
-        data={data}
-        onImport={setData}
-      />
+      <Suspense fallback={null}>
+        {keyDialogOpen && (
+          <GeminiKeyDialog
+            open={keyDialogOpen}
+            onOpenChange={setKeyDialogOpen}
+            geminiKey={preferences.geminiKey}
+            onSave={(geminiKey) => patchPreferences({ geminiKey })}
+          />
+        )}
+        {authDialogOpen && <AuthDialog open={authDialogOpen} onOpenChange={setAuthDialogOpen} />}
+        {storageDialogOpen && (
+          <StorageDialog
+            open={storageDialogOpen}
+            onOpenChange={setStorageDialogOpen}
+            remote={remote}
+            onChangeRemote={setRemote}
+            target={target}
+            syncState={syncState}
+            syncError={syncError}
+            lastSyncedAt={lastSyncedAt}
+            online={online}
+            signedIn={signedIn}
+            email={email}
+            onOpenAuth={() => setAuthDialogOpen(true)}
+            onSignOut={() => void signOut()}
+            onSyncNow={() => void syncNow()}
+            data={data}
+            onImport={setData}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }
