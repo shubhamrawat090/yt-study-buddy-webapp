@@ -3,7 +3,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppHeader } from "@/components/study/AppHeader";
 import { SourcePanel } from "@/components/study/SourcePanel";
 import { VideoPanel } from "@/components/study/VideoPanel";
-import { VideoManager } from "@/components/study/VideoManager";
 import { StudyPlanPanel } from "@/components/study/StudyPlanPanel";
 import { TranscriptPanel } from "@/components/study/TranscriptPanel";
 import { NotesStudio } from "@/components/study/NotesStudio";
@@ -115,14 +114,14 @@ function Index() {
         </StepCard>
 
         <TranscriptPanel
-          step={4}
+          step={3}
           video={activeVideo}
           transcript={transcript}
           onSave={saveTranscript}
         />
 
         <NotesStudio
-          step={5}
+          step={4}
           video={activeVideo}
           transcript={transcript?.content ?? ""}
           notes={notes}
