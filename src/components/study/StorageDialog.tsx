@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   Check,
@@ -68,7 +68,8 @@ function buildSetupDoc(sql: string, dark: boolean): string {
       font-family: Manrope, ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 1.55; }
     h3 { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.01em; }
     ol { margin: 0 0 12px; padding-left: 20px; }
-    li { margin-bottom: 5px; color: ${text}; }
+    li { margin-bottom: 12px; padding-right: 4px; color: ${text}; }
+    li:last-child { margin-bottom: 2px; }
     li::marker { color: ${accent}; font-weight: 700; }
     li strong { color: ${accent}; font-weight: 700; }
     li code { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px;
@@ -103,10 +104,17 @@ function buildSetupDoc(sql: string, dark: boolean): string {
       var sqlText = ${JSON.stringify(sql)};
       var scriptBox = document.getElementById("script");
       var toggle = document.getElementById("toggle");
+      function postHeight() {
+        parent.postMessage({ type: "setup-doc-height", height: document.documentElement.scrollHeight }, "*");
+      }
+      window.addEventListener("load", postHeight);
+      window.addEventListener("resize", postHeight);
+      setTimeout(postHeight, 50);
       toggle.addEventListener("click", function (e) {
         if (e.target.closest(".copy-btn")) return;
         var open = scriptBox.classList.toggle("open");
         toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        setTimeout(postHeight, 30);
         if (open) scriptBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
       var copyBtn = document.getElementById("copy");
@@ -197,7 +205,27 @@ export function StorageDialog({
   const [url, setUrl] = useState(remote.supabaseUrl);
   const [key, setKey] = useState(remote.supabaseKey);
   const [showSteps, setShowSteps] = useState(false);
+  const [stepsHeight, setStepsHeight] = useState(360);
+  const stepsFrameRef = useRef<HTMLIFrameElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // The setup-steps page reports its own height so the iframe never shows
+  // a large awkward empty area below the content.
+  useEffect(() => {
+    if (!showSteps) return;
+    const onMessage = (event: MessageEvent) => {
+      if (
+        event.source === stepsFrameRef.current?.contentWindow &&
+        (event.data as { type?: string; height?: number } | null)?.type === "setup-doc-height" &&
+        typeof event.data.height === "number" &&
+        event.data.height > 0
+      ) {
+        setStepsHeight(Math.ceil(event.data.height));
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [showSteps]);
 
   const select = (value: RemoteTarget) =>
     onChangeRemote({ ...remote, target: value, supabaseUrl: url.trim(), supabaseKey: key.trim() });
@@ -328,13 +356,15 @@ export function StorageDialog({
             </div>
             {showSteps ? (
               <iframe
+                ref={stepsFrameRef}
                 title="How to set up your own database"
                 srcDoc={buildSetupDoc(
                   CUSTOM_SETUP_SQL,
                   typeof document !== "undefined" &&
                     document.documentElement.classList.contains("dark"),
                 )}
-                className="h-[34rem] w-full rounded-md border border-border bg-background"
+                style={{ height: stepsHeight }}
+                className="w-full rounded-md border border-border bg-background transition-[height] duration-200"
               />
             ) : null}
             <p className="text-xs text-muted-foreground">
