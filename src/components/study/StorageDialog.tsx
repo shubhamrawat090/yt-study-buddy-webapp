@@ -106,18 +106,29 @@ function buildSetupDoc(sql: string, dark: boolean): string {
       var sqlText = ${JSON.stringify(sql)};
       var scriptBox = document.getElementById("script");
       var toggle = document.getElementById("toggle");
+      var lastSent = 0;
+      var pending = false;
       function postHeight() {
-        parent.postMessage({ type: "setup-doc-height", height: document.documentElement.scrollHeight }, "*");
+        var h = document.documentElement.scrollHeight;
+        // Only report real changes — otherwise the resize feedback loop makes
+        // the panel creep a few pixels at a time instead of snapping.
+        if (Math.abs(h - lastSent) < 2) return;
+        lastSent = h;
+        parent.postMessage({ type: "setup-doc-height", height: h }, "*");
       }
-      window.addEventListener("load", postHeight);
-      window.addEventListener("resize", postHeight);
-      setTimeout(postHeight, 50);
+      function queuePost() {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(function () { pending = false; postHeight(); });
+      }
+      window.addEventListener("load", queuePost);
+      window.addEventListener("resize", queuePost);
+      setTimeout(queuePost, 50);
       toggle.addEventListener("click", function (e) {
         if (e.target.closest(".copy-btn")) return;
         var open = scriptBox.classList.toggle("open");
         toggle.setAttribute("aria-expanded", open ? "true" : "false");
-        setTimeout(postHeight, 30);
-        if (open) scriptBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        queuePost();
       });
       var copyBtn = document.getElementById("copy");
       copyBtn.addEventListener("click", function (e) {
@@ -232,7 +243,8 @@ export function StorageDialog({
           const budget = Math.floor(window.innerHeight * 0.85) - usedElsewhere - 2;
           next = Math.min(next, Math.max(160, budget));
         }
-        setStepsHeight(next);
+        // Ignore sub-pixel noise from the resize loop — only move on a real change.
+        setStepsHeight((current) => (Math.abs(next - current) < 4 ? current : next));
       }
     };
     window.addEventListener("message", onMessage);
@@ -285,7 +297,7 @@ export function StorageDialog({
           document.documentElement.classList.contains("dark"),
       )}
       style={{ height: stepsHeight }}
-      className="w-full rounded-md border border-border bg-background transition-[height] duration-200"
+      className="w-full rounded-md border border-border bg-background"
     />
   ) : null;
 
