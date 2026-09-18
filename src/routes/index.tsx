@@ -47,8 +47,6 @@ function Index() {
     setActiveVideo,
     addVideo,
     updateVideo,
-    deleteVideo,
-    moveVideo,
     setAllCompleted,
     saveTranscript,
     saveNote,
