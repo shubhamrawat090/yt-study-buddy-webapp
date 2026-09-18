@@ -162,6 +162,9 @@ public class YoutubeService implements TranscriptProvider {
           "Invalid YouTube URL or video ID. Check the link and try again.", null);
     }
     JsonNode tracks = null;
+    boolean youtubeBlocked = false;
+    boolean noCaptionsConfirmed = false;
+    Integer upstreamStatus = null;
     for (Map<String, Object> client : PLAYER_CLIENTS) {
       try {
         String body =
@@ -177,10 +180,25 @@ public class YoutubeService implements TranscriptProvider {
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
         HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        upstreamStatus = response.statusCode();
+        String responseBody = response.body();
+        JsonNode player = mapper.readTree(responseBody);
+        String playability = player.path("playabilityStatus").path("status").asText("");
+        String reason = player.path("playabilityStatus").path("reason").asText("");
+        boolean blocked = response.statusCode() == 403 || response.statusCode() == 429
+            || "LOGIN_REQUIRED".equals(playability)
+            || reason.toLowerCase().contains("not a bot")
+            || reason.toLowerCase().contains("automated request");
+        System.out.printf(
+            "[transcript-provider] stage=player videoId=%s httpStatus=%d playability=%s reason=%s%n",
+            youtubeId, response.statusCode(), playability, reason);
+        if (blocked) {
+          youtubeBlocked = true;
+          continue;
+        }
         if (response.statusCode() >= 400) continue;
         JsonNode candidate =
-            mapper
-                .readTree(response.body())
+            player
                 .path("captions")
                 .path("playerCaptionsTracklistRenderer")
                 .path("captionTracks");
@@ -188,15 +206,31 @@ public class YoutubeService implements TranscriptProvider {
           tracks = candidate;
           break;
         }
-      } catch (Exception ignored) {
-        // try the next client
+        if ("OK".equals(playability)) noCaptionsConfirmed = true;
+      } catch (Exception exception) {
+        System.out.printf(
+            "[transcript-provider] stage=player videoId=%s error=%s%n",
+            youtubeId, exception.getMessage());
       }
     }
 
     if (tracks == null) {
+      if (youtubeBlocked) {
+        return transcriptFailure(
+            "youtube_blocked", "YOUTUBE_BLOCKED",
+            "YouTube blocked or rejected the transcript request. Try again later, or paste or upload the transcript.",
+            upstreamStatus);
+      }
+      if (noCaptionsConfirmed) {
+        return transcriptFailure(
+            "no_accessible_transcript", "NO_ACCESSIBLE_TRANSCRIPT",
+            "This video has no accessible transcript. You can paste or upload one instead.",
+            upstreamStatus);
+      }
       return transcriptFailure(
           "provider_temporarily_failed", "PROVIDER_TEMPORARILY_FAILED",
-          "The transcript provider temporarily failed. Try again later, or paste or upload the transcript.", null);
+          "The transcript provider temporarily failed. Try again later, or paste or upload the transcript.",
+          upstreamStatus);
     }
 
     JsonNode chosen = null;
@@ -233,6 +267,9 @@ public class YoutubeService implements TranscriptProvider {
               .GET()
               .build();
       HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+      System.out.printf(
+          "[transcript-provider] stage=caption-download videoId=%s httpStatus=%d bytes=%d%n",
+          youtubeId, response.statusCode(), response.body().length());
       if (response.statusCode() >= 400) {
         return transcriptFailure(
             response.statusCode() == 403 || response.statusCode() == 429
