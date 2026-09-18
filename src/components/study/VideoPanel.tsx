@@ -162,7 +162,7 @@ export function VideoPanel({
                   {playing ? "Show Thumbnail" : "Embed Video Player"}
                 </Button>
                 <Button variant="secondary" size="sm" asChild>
-                  <a href={watchUrl(activeVideo.youtubeId)} target="_blank" rel="noreferrer">
+                  <a href={watchUrl(activeVideo.youtubeId)} target="_blank" rel="noopener noreferrer">
                     <ExternalLink className="size-4" />
                     Open on YouTube
                   </a>
