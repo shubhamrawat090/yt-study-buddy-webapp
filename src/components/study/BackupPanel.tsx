@@ -54,7 +54,7 @@ export function BackupPanel({ data, onImport }: BackupPanelProps) {
   };
 
   return (
-    <section className="rounded-xl border border-border bg-card/70 p-5">
+    <section className="rounded-lg border border-border/80 bg-card/70 p-5 shadow-sm backdrop-blur-md">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <DatabaseBackup className="size-4 text-primary" />

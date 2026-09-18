@@ -9,6 +9,7 @@ import { NotesStudio } from "@/components/study/NotesStudio";
 import { BackupPanel } from "@/components/study/BackupPanel";
 import { GeminiKeyDialog } from "@/components/study/GeminiKeyDialog";
 import { StepCard } from "@/components/study/StepCard";
+import { WorkspaceRail } from "@/components/study/WorkspaceRail";
 import { useStudyBuddy } from "@/hooks/use-study-buddy";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -64,24 +65,28 @@ function Index() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <AppHeader
-        onLoadDemo={loadDemo}
-        onOpenKey={() => setKeyDialogOpen(true)}
-        hasKey={Boolean(preferences.geminiKey)}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-      />
-
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-        <SourcePanel
-          step={1}
-          onPatchWorkspace={patchWorkspace}
-          onReplaceVideos={replaceVideos}
-          onReset={resetWorkspace}
+      <WorkspaceRail />
+      <div className="lg:pl-20">
+        <AppHeader
+          onLoadDemo={loadDemo}
+          onOpenKey={() => setKeyDialogOpen(true)}
+          hasKey={Boolean(preferences.geminiKey)}
+          theme={theme}
+          onToggleTheme={toggleTheme}
         />
 
+        <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 md:px-6 lg:px-8">
+          <div id="source" className="scroll-mt-24">
+            <SourcePanel
+              step={1}
+              onPatchWorkspace={patchWorkspace}
+              onReplaceVideos={replaceVideos}
+              onReset={resetWorkspace}
+            />
+          </div>
+
         {!hydrated ? (
-          <div className="rounded-xl border border-border bg-card/70 p-10 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg border border-border/80 bg-card/70 p-10 text-center text-sm text-muted-foreground backdrop-blur-md">
             Loading your saved workspace…
           </div>
         ) : activeVideo ? (
@@ -93,50 +98,59 @@ function Index() {
             onToggleComplete={(id, completed) => updateVideo(id, { completed })}
           />
         ) : (
-          <div className="rounded-xl border border-dashed border-border bg-card/40 p-10 text-center">
+          <div className="rounded-lg border border-dashed border-border bg-card/40 p-10 text-center backdrop-blur-md">
             <p className="text-sm text-muted-foreground">
               Nothing here yet — paste a YouTube link above or load the demo course to explore.
             </p>
           </div>
         )}
 
-        <StepCard
-          step={2}
-          title="Study Plan & Time Estimates"
-          description="See how long the course takes at each playback speed and when you'll finish."
-        >
-          <StudyPlanPanel
-            workspace={workspace}
-            stats={stats}
-            onPatch={patchWorkspace}
-            onMarkAll={setAllCompleted}
-          />
-        </StepCard>
+          <div id="study-plan" className="scroll-mt-24">
+            <StepCard
+              step={2}
+              title="Study Plan & Time Estimates"
+              description="See how long the course takes at each playback speed and when you'll finish."
+            >
+              <StudyPlanPanel
+                workspace={workspace}
+                stats={stats}
+                onPatch={patchWorkspace}
+                onMarkAll={setAllCompleted}
+              />
+            </StepCard>
+          </div>
 
-        <TranscriptPanel
-          step={3}
-          video={activeVideo}
-          transcript={transcript}
-          onSave={saveTranscript}
-        />
+          <div className="grid items-start gap-5 xl:grid-cols-2">
+            <div id="transcript" className="scroll-mt-24">
+              <TranscriptPanel
+                step={3}
+                video={activeVideo}
+                transcript={transcript}
+                onSave={saveTranscript}
+              />
+            </div>
 
-        <NotesStudio
-          step={4}
-          video={activeVideo}
-          transcript={transcript?.content ?? ""}
-          notes={notes}
-          geminiKey={preferences.geminiKey}
-          onOpenKey={() => setKeyDialogOpen(true)}
-          onSave={saveNote}
-          onDelete={deleteNote}
-        />
+            <div id="notes" className="scroll-mt-24">
+              <NotesStudio
+                step={4}
+                video={activeVideo}
+                transcript={transcript?.content ?? ""}
+                notes={notes}
+                geminiKey={preferences.geminiKey}
+                onOpenKey={() => setKeyDialogOpen(true)}
+                onSave={saveNote}
+                onDelete={deleteNote}
+              />
+            </div>
+          </div>
 
         <BackupPanel data={data} onImport={setData} />
 
-        <p className="pb-6 text-center text-xs text-muted-foreground">
+          <p className="pb-6 text-center text-xs text-muted-foreground">
           All data lives in this browser's local storage. Export a backup before clearing site data.
         </p>
-      </main>
+        </main>
+      </div>
 
       <GeminiKeyDialog
         open={keyDialogOpen}
