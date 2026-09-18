@@ -290,6 +290,17 @@ export function StorageDialog({
           </DialogDescription>
         </DialogHeader>
 
+        {showSteps && remote.target === "custom" ? (
+          <div className="space-y-3">
+            {stepsFrame}
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" onClick={() => setShowSteps(false)}>
+                <ArrowLeft className="mr-1.5 size-3.5" /> Back to settings
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
         <div className="space-y-3">
           {OPTIONS.map((option) => {
             const Icon = option.icon;
