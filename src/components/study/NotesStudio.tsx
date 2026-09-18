@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, Eye, Loader2, Pencil, Save, Sparkles, Trash2 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import ReactMarkdown from "react-markdown";
@@ -17,6 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { StepCard } from "./StepCard";
 import { NOTE_FORMATS } from "@/lib/note-formats";
 import { generateNotes } from "@/lib/ai.functions";
+import { createNoteJob, getNoteJob, processNoteJob } from "@/lib/note-jobs.functions";
+import type { NoteJobStatus } from "@/lib/note-jobs.functions";
 import { downloadFile } from "@/lib/persistence";
 import { newId } from "@/lib/demo-data";
 import type { AiProviderId, NoteFormat, NoteRecord, StudyVideo } from "@/lib/types";
@@ -27,9 +29,18 @@ interface NotesStudioProps {
   transcript: string;
   notes: NoteRecord[];
   geminiKey: string | null;
+  /** When signed in, generation runs as an async job with live status. */
+  useJobs: boolean;
+  /** When signed in, saved notes go to the account, not just this browser. */
+  cloudMode: boolean;
   onOpenKey: () => void;
   onSave: (note: NoteRecord) => void;
   onDelete: (id: string) => void;
+}
+
+interface ActiveJob {
+  id: string;
+  status: NoteJobStatus;
 }
 
 export function NotesStudio({
@@ -38,6 +49,8 @@ export function NotesStudio({
   transcript,
   notes,
   geminiKey,
+  useJobs,
+  cloudMode,
   onOpenKey,
   onSave,
   onDelete,
@@ -47,18 +60,59 @@ export function NotesStudio({
   const [provider, setProvider] = useState<AiProviderId>("builtin");
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [job, setJob] = useState<ActiveJob | null>(null);
   const [viewMode, setViewMode] = useState<"text" | "preview">("text");
-  const runGenerate = useServerFn(generateNotes);
 
+  const runGenerate = useServerFn(generateNotes);
+  const runCreateJob = useServerFn(createNoteJob);
+  const runProcessJob = useServerFn(processNoteJob);
+  const runGetJob = useServerFn(getNoteJob);
+  const jobCancelledRef = useRef(false);
+  const pollCountRef = useRef(0);
+
+  // Leaving the video (or unmounting) abandons any in-flight polling.
   useEffect(() => {
     setContent("");
     setActiveNoteId(null);
     setViewMode("text");
+    setJob(null);
+    jobCancelledRef.current = true;
   }, [video?.id]);
 
   const ready = transcript.trim().length >= 40;
 
   const providerLabel = geminiKey ? "Your Gemini key" : "Built-in AI";
+
+  const pollJob = async (jobId: string) => {
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    for (let i = 0; i < 160; i += 1) {
+      await sleep(1500);
+      if (jobCancelledRef.current) return;
+      pollCountRef.current = i;
+      const view = await runGetJob({ data: { jobId } });
+      if (jobCancelledRef.current) return;
+      setJob({ id: jobId, status: view.status });
+      if (view.status === "done") {
+        setContent(view.resultContent ?? "");
+        setProvider(view.resultProvider ?? "builtin");
+        setJob(null);
+        setActiveNoteId(null);
+        toast.success(
+          view.resultProvider === "gemini"
+            ? "Notes generated with your Gemini key."
+            : "Notes generated.",
+        );
+        return;
+      }
+      if (view.status === "failed") {
+        toast.error(view.error ?? "Note generation failed.");
+        setJob(null);
+        return;
+      }
+    }
+    toast.error("Note generation timed out. Try again.");
+    setJob(null);
+  };
 
   const generate = async () => {
     if (!video || !ready) {
@@ -66,18 +120,34 @@ export function NotesStudio({
       return;
     }
     setLoading(true);
+    jobCancelledRef.current = false;
     try {
-      const result = await runGenerate({
-        data: { transcript, format, videoTitle: video.title, geminiKey },
-      });
-      setContent(result.content);
-      setProvider(result.provider);
-      toast.success(
-        result.provider === "gemini" ? "Notes generated with your Gemini key." : "Notes generated.",
-      );
-      setActiveNoteId(null);
+      if (useJobs) {
+        const created = await runCreateJob({
+          data: { videoId: video.id, videoTitle: video.title, format },
+        });
+        setJob({ id: created.id, status: "pending" });
+        // Fire-and-forget: the job processor updates the row; we watch it below.
+        void runProcessJob({
+          data: { jobId: created.id, transcript, geminiKey },
+        }).catch(() => {
+          /* failures land on the job row and surface via polling */
+        });
+        await pollJob(created.id);
+      } else {
+        const result = await runGenerate({
+          data: { transcript, format, videoTitle: video.title, geminiKey },
+        });
+        setContent(result.content);
+        setProvider(result.provider);
+        toast.success(
+          result.provider === "gemini" ? "Notes generated with your Gemini key." : "Notes generated.",
+        );
+        setActiveNoteId(null);
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Note generation failed.");
+      setJob(null);
     } finally {
       setLoading(false);
     }
@@ -98,7 +168,7 @@ export function NotesStudio({
     };
     onSave(note);
     setActiveNoteId(note.id);
-    toast.success("Saved locally.");
+    toast.success(cloudMode ? "Saved to your account." : "Saved locally.");
   };
 
   return (
@@ -126,7 +196,7 @@ export function NotesStudio({
     >
       <div className="flex flex-wrap items-center justify-end gap-3">
         <Button onClick={generate} disabled={!ready || loading}>
-          {loading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+          {loading || job ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
           Generate Study Notes
         </Button>
         <button
@@ -142,6 +212,16 @@ export function NotesStudio({
           </span>
         ) : null}
       </div>
+
+      {job ? (
+        <p
+          className="mt-2 flex items-center justify-end gap-2 text-sm text-muted-foreground"
+          aria-live="polite"
+        >
+          <Loader2 className="size-3.5 animate-spin text-primary" />
+          {job.status === "pending" ? "Note job queued…" : "Writing your notes…"}
+        </p>
+      ) : null}
 
       {content ? (
         <div className="mt-5 space-y-3">
