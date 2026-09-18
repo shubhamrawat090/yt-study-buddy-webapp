@@ -31,7 +31,7 @@ export function createEmptyData(): StudyBuddyData {
     workspace: createEmptyWorkspace(),
     transcripts: [],
     notes: [],
-    preferences: { preferMock: false, geminiKey: null, activeVideoId: null },
+    preferences: { geminiKey: null, activeVideoId: null },
   };
 }
 

@@ -8,7 +8,7 @@
 - [x] Video CRUD, reordering, watched tracking, active-video switching
 - [x] Study plan: playback-speed estimates, daily minutes, target date, finish date
 - [x] Transcript: YouTube caption extraction, upload, paste, export
-- [x] AI notes: built-in AI, user Gemini key, Mock AI; save/edit/export
+- [x] AI notes: built-in AI, user Gemini key; save/edit/export
 - [x] JSON backup export + non-destructive import with preview and summary
 - [x] README with run and manual test instructions
 

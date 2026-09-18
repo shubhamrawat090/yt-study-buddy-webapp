@@ -38,7 +38,7 @@ export type NoteFormat =
   | "interview"
   | "cheatsheet";
 
-export type AiProviderId = "gemini" | "builtin" | "mock";
+export type AiProviderId = "gemini" | "builtin";
 
 export interface Workspace {
   id: string;
@@ -55,7 +55,6 @@ export interface Workspace {
 }
 
 export interface Preferences {
-  preferMock: boolean;
   geminiKey: string | null;
   activeVideoId: string | null;
 }

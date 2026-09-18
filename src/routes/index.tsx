@@ -68,7 +68,6 @@ function Index() {
         onLoadDemo={loadDemo}
         onOpenKey={() => setKeyDialogOpen(true)}
         hasKey={Boolean(preferences.geminiKey)}
-        mockMode={preferences.preferMock}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
@@ -127,7 +126,6 @@ function Index() {
           transcript={transcript?.content ?? ""}
           notes={notes}
           geminiKey={preferences.geminiKey}
-          preferMock={preferences.preferMock}
           onOpenKey={() => setKeyDialogOpen(true)}
           onSave={saveNote}
           onDelete={deleteNote}
@@ -144,8 +142,7 @@ function Index() {
         open={keyDialogOpen}
         onOpenChange={setKeyDialogOpen}
         geminiKey={preferences.geminiKey}
-        preferMock={preferences.preferMock}
-        onSave={(geminiKey, preferMock) => patchPreferences({ geminiKey, preferMock })}
+        onSave={(geminiKey) => patchPreferences({ geminiKey })}
       />
     </div>
   );
