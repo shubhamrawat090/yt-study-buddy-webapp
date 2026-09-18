@@ -449,6 +449,8 @@ export function StorageDialog({
             />
           </div>
         </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
