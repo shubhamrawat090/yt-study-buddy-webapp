@@ -91,16 +91,15 @@ export function AppHeader({
             </Tooltip>
           </TooltipProvider>
 
+          <Button variant="outline" size="sm" onClick={onLoadDemo}>
+            <Sparkles className="size-4" />
+            Load Demo Course
+          </Button>
+
           <TooltipProvider delayDuration={300}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={onOpenStorage}
-                  className="gap-1.5 text-muted-foreground"
-                  aria-live="polite"
-                >
+                <Button variant="secondary" size="sm" onClick={onOpenStorage} aria-live="polite">
                   {syncState === "saving" || syncState === "loading" ? (
                     <Loader2 className="size-3.5 animate-spin" />
                   ) : target === "none" ? (
@@ -121,11 +120,6 @@ export function AppHeader({
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
-
-          <Button variant="secondary" size="sm" onClick={onLoadDemo}>
-            <Sparkles className="size-4" />
-            Load Demo Course
-          </Button>
           <TooltipProvider delayDuration={300}>
             <Tooltip>
               <TooltipTrigger asChild>
