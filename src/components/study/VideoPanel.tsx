@@ -1,0 +1,192 @@
+import { useState } from "react";
+import { ChevronLeft, ChevronRight, ExternalLink, ListVideo, Play, Tv } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
+import { embedUrl, thumbnailUrl, watchUrl } from "@/lib/youtube";
+import { formatDuration } from "@/lib/study-calc";
+import type { StudyVideo, Workspace } from "@/lib/types";
+
+interface VideoPanelProps {
+  workspace: Workspace;
+  videos: StudyVideo[];
+  activeVideo: StudyVideo;
+  onSelect: (id: string) => void;
+  onToggleComplete: (id: string, completed: boolean) => void;
+}
+
+export function VideoPanel({
+  workspace,
+  videos,
+  activeVideo,
+  onSelect,
+  onToggleComplete,
+}: VideoPanelProps) {
+  const [playing, setPlaying] = useState(false);
+  const index = videos.findIndex((v) => v.id === activeVideo.id);
+  const isPlaylist = videos.length > 1;
+  const embed = embedUrl(activeVideo.youtubeId);
+
+  const go = (delta: number) => {
+    const next = videos[index + delta];
+    if (next) {
+      setPlaying(false);
+      onSelect(next.id);
+    }
+  };
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-border bg-card/70 shadow-lg shadow-black/20">
+      <div className="flex flex-col gap-4 border-b border-border p-5 md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <Badge
+              className={cn(
+                "gap-1.5",
+                isPlaylist
+                  ? "bg-primary/15 text-primary hover:bg-primary/15"
+                  : "bg-info/15 text-info hover:bg-info/15",
+              )}
+            >
+              <ListVideo className="size-3.5" />
+              {isPlaylist ? `Playlist Video ${index + 1} of ${videos.length}` : "Single Video Mode"}
+            </Badge>
+            {activeVideo.channel ? <span>• {activeVideo.channel}</span> : null}
+            <span>• {formatDuration(activeVideo.durationSeconds)}</span>
+          </div>
+          <h2 className="mt-2 truncate text-xl font-bold tracking-tight">{activeVideo.title}</h2>
+          {isPlaylist ? (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Course: <span className="font-medium text-foreground">{workspace.title}</span>
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <Button variant="secondary" size="sm" disabled={index <= 0} onClick={() => go(-1)}>
+            <ChevronLeft className="size-4" />
+            Previous
+          </Button>
+          <Button size="sm" disabled={index >= videos.length - 1} onClick={() => go(1)}>
+            Next Video
+            <ChevronRight className="size-4" />
+          </Button>
+        </div>
+      </div>
+
+      <div className="p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wider text-info">
+            Video preview &amp; thumbnail
+          </span>
+          <div className="flex items-center gap-2">
+            <label className="mr-2 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+              <Checkbox
+                checked={activeVideo.completed}
+                onCheckedChange={(checked) => onToggleComplete(activeVideo.id, checked === true)}
+              />
+              Watched
+            </label>
+            <Button variant="secondary" size="sm" onClick={() => setPlaying((p) => !p)}>
+              <Tv className="size-4" />
+              {playing ? "Show Thumbnail" : "Embed Video Player"}
+            </Button>
+            <Button variant="secondary" size="sm" asChild>
+              <a href={watchUrl(activeVideo.youtubeId)} target="_blank" rel="noreferrer">
+                <ExternalLink className="size-4" />
+                Open on YouTube
+              </a>
+            </Button>
+          </div>
+        </div>
+
+        <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-border bg-secondary">
+          {playing && embed ? (
+            <iframe
+              src={embed}
+              title={activeVideo.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture"
+              allowFullScreen
+              className="size-full"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => embed && setPlaying(true)}
+              className="group relative size-full"
+            >
+              {thumbnailUrl(activeVideo.youtubeId) ? (
+                <img
+                  src={thumbnailUrl(activeVideo.youtubeId)!}
+                  alt={activeVideo.title}
+                  className="size-full object-cover"
+                />
+              ) : (
+                <div className="flex size-full items-center justify-center text-muted-foreground">
+                  No thumbnail available
+                </div>
+              )}
+              <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/20 transition group-hover:bg-background/35">
+                <span className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl">
+                  <Play className="size-7 fill-current" />
+                </span>
+                <span className="rounded-full bg-background/80 px-3 py-1 text-xs text-foreground">
+                  Click to start interactive lecture player
+                </span>
+              </span>
+            </button>
+          )}
+        </div>
+
+        {videos.length > 1 ? (
+          <div className="mt-6">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                Course Modules ({videos.length} Videos)
+              </span>
+              <span className="text-xs text-info">Click any video to switch</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {videos.map((video, i) => (
+                <button
+                  key={video.id}
+                  type="button"
+                  onClick={() => {
+                    setPlaying(false);
+                    onSelect(video.id);
+                  }}
+                  className={cn(
+                    "overflow-hidden rounded-lg border bg-secondary/60 text-left transition hover:border-primary/60",
+                    video.id === activeVideo.id ? "border-primary" : "border-border",
+                  )}
+                >
+                  <span className="relative block aspect-video w-full overflow-hidden">
+                    {thumbnailUrl(video.youtubeId, "mq") ? (
+                      <img
+                        src={thumbnailUrl(video.youtubeId, "mq")!}
+                        alt=""
+                        className="size-full object-cover"
+                      />
+                    ) : null}
+                    <span className="absolute bottom-1 right-1 rounded bg-background/85 px-1.5 py-0.5 font-mono text-[10px]">
+                      {formatDuration(video.durationSeconds)}
+                    </span>
+                    {video.completed ? (
+                      <span className="absolute left-1 top-1 rounded bg-success/90 px-1.5 py-0.5 text-[10px] font-semibold text-background">
+                        Watched
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="block px-2 py-2 text-xs leading-snug">
+                    #{i + 1} {video.title.length > 58 ? `${video.title.slice(0, 58)}…` : video.title}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
