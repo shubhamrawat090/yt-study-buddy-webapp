@@ -1,0 +1,21 @@
+server:
+  port: ${PORT:8081}
+
+spring:
+  application:
+    name: yt-study-buddy-backend
+  # Default: in-memory H2, so the app runs with zero setup.
+  # Set DATABASE_URL (and the two credentials) to use Postgres instead.
+  datasource:
+    url: ${DATABASE_URL:jdbc:h2:mem:studybuddy;DB_CLOSE_DELAY=-1}
+    username: ${DATABASE_USER:sa}
+    password: ${DATABASE_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+studybuddy:
+  cors-origins: ${CORS_ORIGIN:http://localhost:8080}
+  gemini-api-key: ${GEMINI_API_KEY:}
+  lovable-api-key: ${LOVABLE_API_KEY:}
