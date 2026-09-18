@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { StepCard } from "./StepCard";
-import { NOTE_FORMATS } from "@/lib/note-formats";
+import { NOTE_FORMATS, promptForFormat } from "@/lib/note-formats";
 import { generateNotes } from "@/lib/ai.functions";
 import { createNoteJob, getNoteJob, processNoteJob } from "@/lib/note-jobs.functions";
 import type { NoteJobStatus } from "@/lib/note-jobs.functions";
@@ -62,6 +62,11 @@ export function NotesStudio({
   const [loading, setLoading] = useState(false);
   const [job, setJob] = useState<ActiveJob | null>(null);
   const [viewMode, setViewMode] = useState<"text" | "preview">("text");
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [promptText, setPromptText] = useState(() => promptForFormat("comprehensive", ""));
+  const [promptDirty, setPromptDirty] = useState(false);
+
+  const defaultPrompt = promptForFormat(format, video?.title ?? "");
 
   const runGenerate = useServerFn(generateNotes);
   const runCreateJob = useServerFn(createNoteJob);
@@ -78,6 +83,12 @@ export function NotesStudio({
     setJob(null);
     jobCancelledRef.current = true;
   }, [video?.id]);
+
+  // A new format (or video) resets any prompt customisation to the default.
+  useEffect(() => {
+    setPromptText(promptForFormat(format, video?.title ?? ""));
+    setPromptDirty(false);
+  }, [format, video?.id]);
 
   const ready = transcript.trim().length >= 40;
 
@@ -129,14 +140,25 @@ export function NotesStudio({
         setJob({ id: created.id, status: "pending" });
         // Fire-and-forget: the job processor updates the row; we watch it below.
         void runProcessJob({
-          data: { jobId: created.id, transcript, geminiKey },
+          data: {
+            jobId: created.id,
+            transcript,
+            geminiKey,
+            customPrompt: promptDirty ? promptText : null,
+          },
         }).catch(() => {
           /* failures land on the job row and surface via polling */
         });
         await pollJob(created.id);
       } else {
         const result = await runGenerate({
-          data: { transcript, format, videoTitle: video.title, geminiKey },
+          data: {
+            transcript,
+            format,
+            videoTitle: video.title,
+            geminiKey,
+            customPrompt: promptDirty ? promptText : null,
+          },
         });
         setContent(result.content);
         setProvider(result.provider);
