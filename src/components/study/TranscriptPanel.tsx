@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Loader2, Upload, Youtube } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, Loader2, Upload, Youtube } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { BACKEND_LANG } from "@/lib/backend-config";
 import { fetchTranscript as fetchTranscriptFromJava } from "@/lib/api-client";
 import { downloadFile } from "@/lib/persistence";
 import type { StudyVideo, TranscriptRecord } from "@/lib/types";
+import type { TranscriptStatus } from "../../../shared/transcript";
 
 interface TranscriptPanelProps {
   step: number;
@@ -21,11 +22,13 @@ interface TranscriptPanelProps {
 export function TranscriptPanel({ step, video, transcript, onSave }: TranscriptPanelProps) {
   const [text, setText] = useState(transcript?.content ?? "");
   const [loading, setLoading] = useState(false);
+  const [fetchStatus, setFetchStatus] = useState<{ status: TranscriptStatus; message: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const runFetch = useServerFn(fetchTranscript);
 
   useEffect(() => {
     setText(transcript?.content ?? "");
+    setFetchStatus(null);
   }, [transcript?.videoId, transcript?.content]);
 
   const persist = (content: string, source: TranscriptRecord["source"]) => {
@@ -40,7 +43,9 @@ export function TranscriptPanel({ step, video, transcript, onSave }: TranscriptP
 
   const generate = async () => {
     if (!video?.youtubeId) {
-      toast.error("This video has no YouTube link, so captions can't be fetched.");
+      const message = "Invalid YouTube URL. Check the video link and try again.";
+      setFetchStatus({ status: "invalid_video_id", message });
+      toast.error(message);
       return;
     }
     setLoading(true);
@@ -48,17 +53,25 @@ export function TranscriptPanel({ step, video, transcript, onSave }: TranscriptP
       const result = BACKEND_LANG === "java"
         ? await fetchTranscriptFromJava(video.youtubeId)
         : await runFetch({ data: { youtubeId: video.youtubeId } });
-      if (result.error || !result.content) {
-        toast.error(result.error ?? "Could not extract the transcript.");
+      if (result.status !== "success" || !result.content) {
+        const message = result.message ?? result.error ?? "The transcript provider temporarily failed.";
+        setFetchStatus({ status: result.status, message });
+        toast.error(message);
         return;
       }
+      setFetchStatus({
+        status: "success",
+        message: `Transcript successfully retrieved${result.language ? ` (${result.language})` : ""}.`,
+      });
       setText(result.content);
       persist(result.content, "youtube");
       toast.success(
-        `Transcript extracted${result.language ? ` (${result.language})` : ""}.`,
+        `Transcript successfully retrieved${result.language ? ` (${result.language})` : ""}.`,
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not extract the transcript.");
+      const message = error instanceof Error ? error.message : "The transcript provider temporarily failed.";
+      setFetchStatus({ status: "provider_temporarily_failed", message });
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -67,6 +80,7 @@ export function TranscriptPanel({ step, video, transcript, onSave }: TranscriptP
   const onUpload = async (file: File) => {
     const content = await file.text();
     setText(content);
+    setFetchStatus(null);
     persist(content, "upload");
     toast.success("Transcript uploaded.");
   };
@@ -113,6 +127,23 @@ export function TranscriptPanel({ step, video, transcript, onSave }: TranscriptP
         </>
       }
     >
+      {fetchStatus ? (
+        <div
+          role="status"
+          className={`mb-3 flex items-start gap-2 rounded-md border px-3 py-2 text-sm ${
+            fetchStatus.status === "success"
+              ? "border-success/30 bg-success/10 text-success"
+              : "border-destructive/30 bg-destructive/10 text-destructive"
+          }`}
+        >
+          {fetchStatus.status === "success" ? (
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          )}
+          <span>{fetchStatus.message}</span>
+        </div>
+      ) : null}
       <p className="mb-3 text-sm text-info">
         {text.trim()
           ? `${text.trim().split(/\s+/).length.toLocaleString()} words loaded${
@@ -125,7 +156,10 @@ export function TranscriptPanel({ step, video, transcript, onSave }: TranscriptP
         rows={10}
         placeholder="Paste or write lecture transcript here. Once transcript is populated, the 'Generate Notes' button will highlight below..."
         className="font-mono text-sm"
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value);
+          setFetchStatus(null);
+        }}
         onBlur={() => {
           if (text !== (transcript?.content ?? "")) persist(text, "manual");
         }}

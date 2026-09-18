@@ -63,7 +63,7 @@ public class ApiController {
 
   @GetMapping("/youtube/transcript")
   public TranscriptResponse transcript(@RequestParam String youtubeId) {
-    return youtube.fetchTranscript(youtubeId);
+    return youtube.getTranscript(youtubeId);
   }
 
   @PostMapping("/notes")

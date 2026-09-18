@@ -36,7 +36,15 @@ public final class Dtos {
 
   public record PlaylistResponse(String title, List<PlaylistItem> items) {}
 
-  public record TranscriptResponse(String content, String language, String error) {}
+  public record TranscriptResponse(
+      String status,
+      String content,
+      String language,
+      String provider,
+      String errorCode,
+      String message,
+      Integer httpStatus,
+      String error) {}
 
   public record SaveStateResponse(boolean ok, String savedAt) {}
 

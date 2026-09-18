@@ -119,11 +119,13 @@ export interface PlaylistResponse {
   items: PlaylistItem[];
 }
 
-export interface TranscriptResponse {
-  content: string;
-  language: string | null;
-  error?: string;
-}
+export type {
+  Transcript,
+  TranscriptErrorCode,
+  TranscriptProvider,
+  TranscriptStatus,
+} from "./transcript.js";
+export type TranscriptResponse = import("./transcript.js").Transcript;
 
 export interface SaveStateResponse {
   ok: true;
