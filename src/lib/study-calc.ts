@@ -32,6 +32,14 @@ export function formatLongDuration(totalSeconds: number): string {
   return `${hours} hr ${minutes} min`;
 }
 
+export function formatMinutes(totalMinutes: number): string {
+  const safe = Math.max(0, Math.floor(totalMinutes));
+  const hours = Math.floor(safe / 60);
+  const minutes = safe % 60;
+  if (hours === 0) return `${minutes} min`;
+  return `${hours} hr ${minutes} min`;
+}
+
 export function watchTimeAtSpeed(totalDurationSeconds: number, speed: number): number {
   if (speed <= 0) return totalDurationSeconds;
   return Math.round(totalDurationSeconds / speed);
