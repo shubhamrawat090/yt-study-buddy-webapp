@@ -78,13 +78,6 @@ function Index() {
   const transcript = transcriptFor(activeVideo?.id ?? null);
   const notes = notesFor(activeVideo?.id ?? null);
 
-  const cloudLoading = signedIn && syncState === "loading";
-  const migrationCounts = {
-    videoCount: videos.length,
-    transcriptCount: data.transcripts.length,
-    noteCount: data.notes.length,
-  };
-
   return (
     <div className="min-h-screen bg-background text-foreground">
       <WorkspaceRail />
