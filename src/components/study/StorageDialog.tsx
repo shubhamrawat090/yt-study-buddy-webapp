@@ -221,7 +221,7 @@ export function StorageDialog({
         typeof event.data.height === "number" &&
         event.data.height > 0
       ) {
-        setStepsHeight(Math.ceil(event.data.height));
+        setStepsHeight(Math.ceil(event.data.height) + 4);
       }
     };
     window.addEventListener("message", onMessage);
