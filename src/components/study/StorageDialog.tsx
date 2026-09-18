@@ -356,13 +356,15 @@ export function StorageDialog({
             </div>
             {showSteps ? (
               <iframe
+                ref={stepsFrameRef}
                 title="How to set up your own database"
                 srcDoc={buildSetupDoc(
                   CUSTOM_SETUP_SQL,
                   typeof document !== "undefined" &&
                     document.documentElement.classList.contains("dark"),
                 )}
-                className="h-[34rem] w-full rounded-md border border-border bg-background"
+                style={{ height: stepsHeight }}
+                className="w-full rounded-md border border-border bg-background transition-[height] duration-200"
               />
             ) : null}
             <p className="text-xs text-muted-foreground">
