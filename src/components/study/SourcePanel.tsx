@@ -11,7 +11,6 @@ import type { StudyVideo, Workspace } from "@/lib/types";
 
 interface SourcePanelProps {
   step: number;
-  workspace: Workspace;
   videos: StudyVideo[];
   onPatchWorkspace: (patch: Partial<Workspace>) => void;
   onAddVideo: (video: {
@@ -26,7 +25,6 @@ interface SourcePanelProps {
 
 export function SourcePanel({
   step,
-  workspace,
   videos,
   onPatchWorkspace,
   onAddVideo,
