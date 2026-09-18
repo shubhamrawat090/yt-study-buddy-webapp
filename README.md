@@ -96,7 +96,7 @@ BACKEND_JAVA_URL=http://localhost:8081
 
 Both expose the identical REST contract (`/api/health`, `/api/youtube/*`, `/api/notes`,
 `/api/notes/jobs`, `/api/state`), so switching is only ever an `.env` change and a restart.
-Open the storage button in the header to see which backend is active and press
-**Test connection** to check it is up. Java cannot be compiled or run inside Lovable — run
-it on your own machine.
+For exact installation, switching, startup, verification, and troubleshooting steps, read
+[`JAVA_LOCAL_SETUP.md`](JAVA_LOCAL_SETUP.md). Java cannot be compiled or run inside Lovable;
+run it on your own machine.
 

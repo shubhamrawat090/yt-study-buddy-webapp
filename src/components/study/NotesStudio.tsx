@@ -19,6 +19,12 @@ import { NOTE_FORMATS, promptForFormat } from "@/lib/note-formats";
 import { generateNotes } from "@/lib/ai.functions";
 import { createNoteJob, getNoteJob, processNoteJob } from "@/lib/note-jobs.functions";
 import type { NoteJobStatus } from "@/lib/note-jobs.functions";
+import { BACKEND_LANG } from "@/lib/backend-config";
+import {
+  createNoteJob as createJavaNoteJob,
+  generateNotes as generateJavaNotes,
+  getNoteJob as getJavaNoteJob,
+} from "@/lib/api-client";
 import { downloadFile } from "@/lib/persistence";
 import { newId } from "@/lib/demo-data";
 import type { AiProviderId, NoteFormat, NoteRecord, StudyVideo } from "@/lib/types";
@@ -100,7 +106,9 @@ export function NotesStudio({
       await sleep(1500);
       if (jobCancelledRef.current) return;
       pollCountRef.current = i;
-      const view = await runGetJob({ data: { jobId } });
+      const view = BACKEND_LANG === "java"
+        ? await getJavaNoteJob(jobId)
+        : await runGetJob({ data: { jobId } });
       if (jobCancelledRef.current) return;
       setJob({ id: jobId, status: view.status });
       if (view.status === "done") {
@@ -134,32 +142,51 @@ export function NotesStudio({
     jobCancelledRef.current = false;
     try {
       if (useJobs) {
-        const created = await runCreateJob({
-          data: { videoId: video.id, videoTitle: video.title, format },
-        });
+        const created = BACKEND_LANG === "java"
+          ? await createJavaNoteJob({
+              transcript,
+              format,
+              videoTitle: video.title,
+              prompt: promptDirty ? promptText : null,
+              geminiKey,
+            })
+          : await runCreateJob({
+              data: { videoId: video.id, videoTitle: video.title, format },
+            });
         setJob({ id: created.id, status: "pending" });
-        // Fire-and-forget: the job processor updates the row; we watch it below.
-        void runProcessJob({
-          data: {
-            jobId: created.id,
-            transcript,
-            geminiKey,
-            customPrompt: promptDirty ? promptText : null,
-          },
-        }).catch(() => {
-          /* failures land on the job row and surface via polling */
-        });
+        if (BACKEND_LANG !== "java") {
+          // The hosted job needs an explicit processor call; Java starts it itself.
+          void runProcessJob({
+            data: {
+              jobId: created.id,
+              transcript,
+              geminiKey,
+              customPrompt: promptDirty ? promptText : null,
+            },
+          }).catch(() => {
+            /* failures land on the job row and surface via polling */
+          });
+        }
         await pollJob(created.id);
       } else {
-        const result = await runGenerate({
-          data: {
+        const args = {
             transcript,
             format,
             videoTitle: video.title,
             geminiKey,
-            customPrompt: promptDirty ? promptText : null,
-          },
-        });
+            prompt: promptDirty ? promptText : null,
+          };
+        const result = BACKEND_LANG === "java"
+          ? await generateJavaNotes(args)
+          : await runGenerate({
+              data: {
+                transcript: args.transcript,
+                format: args.format,
+                videoTitle: args.videoTitle,
+                geminiKey: args.geminiKey,
+                customPrompt: args.prompt,
+              },
+            });
         setContent(result.content);
         setProvider(result.provider);
         toast.success(
