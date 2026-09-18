@@ -78,7 +78,7 @@ export function StudyPlanPanel({ workspace, stats, onPatch, onMarkAll }: StudyPl
           </div>
         </div>
 
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={() => onMarkAll(true)}>
             <ListChecks className="size-4" />
             Mark all watched
