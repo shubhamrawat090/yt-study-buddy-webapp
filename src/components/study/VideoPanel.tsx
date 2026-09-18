@@ -28,44 +28,58 @@ export function VideoPanel({
   const isPlaylist = videos.length > 1;
   const embed = embedUrl(activeVideo.youtubeId);
 
-  // Click-and-drag to scroll the horizontal strip (mouse only;
-  // touch already scrolls natively).
-  const stripRef = useRef<HTMLDivElement>(null);
-  const drag = useRef({ active: false, startX: 0, scrollStart: 0, moved: false });
+  // Click-and-drag to scroll (mouse only; touch scrolls natively).
+  // Pointer capture is taken only once movement passes the threshold,
+  // so a plain click still reaches the card buttons.
+  const makeDragScroll = (axis: "x" | "y") => {
+    const ref = useRef<HTMLDivElement>(null);
+    const drag = useRef({ active: false, start: 0, scrollStart: 0, moved: false });
 
-  const onStripPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse" || e.button !== 0) return;
-    const el = stripRef.current;
-    if (!el) return;
-    drag.current = { active: true, startX: e.clientX, scrollStart: el.scrollLeft, moved: false };
-  };
-  const onStripPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = stripRef.current;
-    if (!drag.current.active || !el) return;
-    const dx = e.clientX - drag.current.startX;
-    if (!drag.current.moved && Math.abs(dx) > 5) {
-      drag.current.moved = true;
-      // Capture only once a real drag starts, so plain clicks still
-      // reach the card buttons.
-      try {
-        el.setPointerCapture(e.pointerId);
-      } catch {
-        /* pointer already released */
+    const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      const el = ref.current;
+      if (!el) return;
+      const pos = axis === "x" ? e.clientX : e.clientY;
+      drag.current = {
+        active: true,
+        start: pos,
+        scrollStart: axis === "x" ? el.scrollLeft : el.scrollTop,
+        moved: false,
+      };
+    };
+    const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+      const el = ref.current;
+      if (!drag.current.active || !el) return;
+      const delta = (axis === "x" ? e.clientX : e.clientY) - drag.current.start;
+      if (!drag.current.moved && Math.abs(delta) > 5) {
+        drag.current.moved = true;
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch {
+          /* pointer already released */
+        }
       }
-    }
-    if (drag.current.moved) el.scrollLeft = drag.current.scrollStart - dx;
-  };
-  const endStripDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = stripRef.current;
-    if (el && drag.current.moved) {
-      try {
-        el.releasePointerCapture(e.pointerId);
-      } catch {
-        /* not captured */
+      if (drag.current.moved) {
+        if (axis === "x") el.scrollLeft = drag.current.scrollStart - delta;
+        else el.scrollTop = drag.current.scrollStart - delta;
       }
-    }
-    drag.current.active = false;
+    };
+    const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+      const el = ref.current;
+      if (el && drag.current.moved) {
+        try {
+          el.releasePointerCapture(e.pointerId);
+        } catch {
+          /* not captured */
+        }
+      }
+      drag.current.active = false;
+    };
+    return { ref, drag, onPointerDown, onPointerMove, endDrag };
   };
+
+  const strip = makeDragScroll("x");
+  const sidebar = makeDragScroll("y");
 
   const go = (delta: number) => {
     const next = videos[index + delta];
