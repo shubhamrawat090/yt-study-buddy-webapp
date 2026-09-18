@@ -57,7 +57,7 @@ export const fetchTranscript = createServerFn({ method: "POST" })
 
     let tracks: { baseUrl: string; languageCode?: string; kind?: string }[] = [];
     try {
-      tracks = JSON.parse(match[1].replace(/\\u0026/g, "&")) as typeof tracks;
+      tracks = JSON.parse((match[1] ?? "[]").replace(/\\u0026/g, "&")) as typeof tracks;
     } catch {
       throw new Error("YouTube returned captions in an unexpected format. Paste one instead.");
     }
@@ -77,7 +77,7 @@ export const fetchTranscript = createServerFn({ method: "POST" })
     const xml = await xmlRes.text();
 
     const parts = [...xml.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)].map((m) =>
-      decodeEntities(m[1]),
+      decodeEntities(m[1] ?? ""),
     );
     const content = parts.join(" ").replace(/\s+/g, " ").trim();
     if (!content) {

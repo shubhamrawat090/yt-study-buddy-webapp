@@ -138,8 +138,11 @@ export function useStudyBuddy() {
         const sorted = [...prev.workspace.videos].sort((a, b) => a.order - b.order);
         const index = sorted.findIndex((v) => v.id === id);
         const target = index + direction;
-        if (index < 0 || target < 0 || target >= sorted.length) return prev;
-        [sorted[index], sorted[target]] = [sorted[target], sorted[index]];
+        const a = sorted[index];
+        const b = sorted[target];
+        if (index < 0 || !a || !b) return prev;
+        sorted[index] = b;
+        sorted[target] = a;
         return {
           ...prev,
           workspace: {
