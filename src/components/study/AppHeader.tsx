@@ -3,8 +3,6 @@ import {
   HardDrive,
   KeyRound,
   Loader2,
-  LogIn,
-  LogOut,
   Moon,
   Sparkles,
   Sun,
@@ -18,7 +16,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import type { SyncState } from "@/lib/types";
+import type { RemoteTarget, SyncState } from "@/lib/types";
 import type { Theme } from "@/hooks/use-theme";
 
 interface AppHeaderProps {
@@ -27,20 +25,18 @@ interface AppHeaderProps {
   hasKey: boolean;
   theme: Theme;
   onToggleTheme: () => void;
-  mode: "local" | "cloud";
+  target: RemoteTarget;
   syncState: SyncState;
-  signedIn: boolean;
-  email: string | null;
-  onOpenAuth: () => void;
-  onSignOut: () => void;
+  onOpenStorage: () => void;
 }
 
 const SYNC_LABEL: Record<SyncState, string> = {
-  idle: "Cloud synced",
-  loading: "Loading cloud…",
-  saving: "Saving…",
-  saved: "Cloud synced",
-  error: "Sync error",
+  idle: "Backup ready",
+  loading: "Syncing…",
+  saving: "Backing up…",
+  saved: "Backed up",
+  error: "Backup failed",
+  offline: "Offline",
 };
 
 export function AppHeader({
@@ -49,12 +45,9 @@ export function AppHeader({
   hasKey,
   theme,
   onToggleTheme,
-  mode,
+  target,
   syncState,
-  signedIn,
-  email,
-  onOpenAuth,
-  onSignOut,
+  onOpenStorage,
 }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur-xl">
