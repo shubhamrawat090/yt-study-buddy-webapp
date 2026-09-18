@@ -228,12 +228,55 @@ export function NotesStudio({
         >
           Using {providerLabel} (click to change)
         </button>
+        <button
+          type="button"
+          onClick={() => setPromptOpen((open) => !open)}
+          aria-expanded={promptOpen}
+          className="text-sm text-info underline-offset-4 hover:underline"
+        >
+          {promptDirty ? "Edit Prompt (customized)" : "Edit Prompt"}
+        </button>
         {!ready ? (
           <span className="text-sm italic text-muted-foreground">
             * Generate or paste a transcript above to enable this button.
           </span>
         ) : null}
       </div>
+
+      {promptOpen ? (
+        <div className="mt-3 space-y-2 rounded-md border border-border bg-muted/30 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-medium">Instructions sent to the AI</p>
+            {promptDirty ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setPromptText(defaultPrompt);
+                  setPromptDirty(false);
+                }}
+              >
+                Reset to default
+              </Button>
+            ) : null}
+          </div>
+          <Textarea
+            value={promptText}
+            rows={8}
+            className="font-mono text-xs"
+            aria-label="AI prompt instructions"
+            onChange={(e) => {
+              setPromptText(e.target.value);
+              setPromptDirty(e.target.value !== defaultPrompt);
+            }}
+          />
+          <p className="text-xs text-muted-foreground">
+            The video transcript is added below these instructions automatically — no need to paste
+            it here. Edits apply to the next generation.
+          </p>
+        </div>
+      ) : null}
 
       {job ? (
         <p
