@@ -48,9 +48,6 @@ export function AppHeader({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Badge className="border border-primary/20 bg-primary/10 text-primary hover:bg-primary/10">
-            Study Companion
-          </Badge>
           <TooltipProvider delayDuration={300}>
             <Tooltip>
               <TooltipTrigger asChild>
