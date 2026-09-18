@@ -1,7 +1,6 @@
 # YT Study-Buddy — roadmap
 
 ## Phase 1 — core workflow (done)
-- [x] Dark design system (navy + YouTube red) in `src/styles.css`
 - [x] Local-storage persistence behind a provider interface
 - [x] Demo course + sample transcript
 - [x] YouTube URL / playlist parsing + oEmbed title & channel lookup
@@ -11,6 +10,8 @@
 - [x] AI notes: built-in AI, user Gemini key; save/edit/export
 - [x] JSON backup export + non-destructive import with preview and summary
 - [x] README with run and manual test instructions
+- [x] Apply selected Zen dashboard redesign with locked navy/off-white/purple palette
+- [x] Verify dark/light and desktop/mobile presentation
 
 ## Phase 2 — not started
 - [ ] Java 21 / Spring Boot 3 backend mirror (source-only; cannot run here)

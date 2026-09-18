@@ -25,20 +25,20 @@ export function AppHeader({
   onToggleTheme,
 }: AppHeaderProps) {
   return (
-    <header className="border-b border-border bg-card/50">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 md:flex-row md:items-center md:justify-between">
+    <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between md:px-6 lg:px-8">
         <div className="flex items-center gap-3">
-          <span className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Youtube className="size-6" />
+          <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground lg:hidden">
+            <Youtube className="size-5" />
           </span>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight">YT Study-Buddy</h1>
-              <Badge className="bg-primary/15 text-primary hover:bg-primary/15">
+              <h1 className="text-lg font-semibold">YT Study-Buddy</h1>
+              <Badge className="border border-primary/20 bg-primary/10 text-primary hover:bg-primary/10">
                 Study Companion
               </Badge>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="hidden text-xs text-muted-foreground sm:block">
               YouTube lecture transcript extraction and AI study notes
             </p>
           </div>
@@ -62,7 +62,7 @@ export function AppHeader({
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
-          <Badge variant="outline" className="gap-1.5 border-border py-1.5 text-muted-foreground">
+          <Badge variant="outline" className="hidden gap-1.5 border-border py-1.5 text-muted-foreground sm:flex">
             <HardDrive className="size-3.5" />
             Local Storage Mode
           </Badge>
@@ -76,8 +76,8 @@ export function AppHeader({
               <span
                 className={
                   hasKey
-                    ? "size-2 rounded-full bg-success"
-                    : "size-2 rounded-full bg-info"
+                     ? "size-2 rounded-full bg-primary"
+                     : "size-2 rounded-full bg-primary/60"
                 }
               />
               {hasKey ? "Gemini Key Connected" : "Built-in AI"}

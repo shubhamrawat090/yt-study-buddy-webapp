@@ -21,18 +21,18 @@ export function StepCard({
   return (
     <section
       className={cn(
-        "rounded-xl border border-border bg-card/70 p-5 shadow-lg shadow-black/20 md:p-6",
+        "rounded-lg border border-border/80 bg-card/70 p-5 shadow-sm backdrop-blur-md md:p-6",
         className,
       )}
     >
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="flex gap-3">
-          <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-xs font-semibold text-muted-foreground">
+          <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-xs font-bold text-primary">
             {step}
           </span>
           <div>
-            <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-            <p className="mt-1 text-sm text-info">{description}</p>
+            <h2 className="text-base font-semibold">{title}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
           </div>
         </div>
         {actions ? <div className="flex flex-wrap gap-2 md:justify-end">{actions}</div> : null}

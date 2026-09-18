@@ -104,7 +104,7 @@ export function VideoPanel({
   };
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card/70 shadow-lg shadow-black/20">
+    <section className="overflow-hidden rounded-lg border border-border/80 bg-card/70 shadow-sm backdrop-blur-md">
       <div className="flex flex-col gap-4 border-b border-border p-5 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
@@ -146,11 +146,11 @@ export function VideoPanel({
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           <div className="min-w-0 flex-1">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-info">
+              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                 Video preview &amp; thumbnail
               </span>
-              <div className="flex items-center gap-2">
-                <label className="mr-2 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground sm:mr-2">
                   <Checkbox
                     checked={activeVideo.completed}
                     onCheckedChange={(checked) => onToggleComplete(activeVideo.id, checked === true)}
