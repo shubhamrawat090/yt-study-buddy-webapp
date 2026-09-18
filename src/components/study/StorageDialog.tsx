@@ -5,6 +5,8 @@ import {
   Check,
   Cloud,
   Download,
+  Eye,
+  EyeOff,
   HardDrive,
   ListChecks,
   Loader2,
@@ -217,7 +219,17 @@ export function StorageDialog({
 }: StorageDialogProps) {
   const [url, setUrl] = useState(remote.supabaseUrl);
   const [key, setKey] = useState(remote.supabaseKey);
+  const [showUrl, setShowUrl] = useState(false);
+  const [showKey, setShowKey] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
+
+  // Saved values load from local storage after mount, so refill the boxes
+  // whenever the dialog opens or the stored config changes.
+  useEffect(() => {
+    if (!open) return;
+    setUrl(remote.supabaseUrl);
+    setKey(remote.supabaseKey);
+  }, [open, remote.supabaseUrl, remote.supabaseKey]);
   const [stepsHeight, setStepsHeight] = useState(360);
   const stepsFrameRef = useRef<HTMLIFrameElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -373,22 +385,45 @@ export function StorageDialog({
           <div className="space-y-3 rounded-lg border border-border p-3">
             <div className="space-y-1.5">
               <Label htmlFor="db-url">Your project URL</Label>
-              <Input
-                id="db-url"
-                value={url}
-                onChange={(event) => setUrl(event.target.value)}
-                placeholder="https://yourproject.supabase.co"
-              />
+              <div className="relative">
+                <Input
+                  id="db-url"
+                  type={showUrl ? "text" : "password"}
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                  placeholder="https://yourproject.supabase.co"
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowUrl((v) => !v)}
+                  aria-label={showUrl ? "Hide project URL" : "Show project URL"}
+                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground transition hover:text-foreground"
+                >
+                  {showUrl ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="db-key">Your project key</Label>
-              <Input
-                id="db-key"
-                type="password"
-                value={key}
-                onChange={(event) => setKey(event.target.value)}
-                placeholder="publishable / anon key"
-              />
+              <div className="relative">
+                <Input
+                  id="db-key"
+                  type={showKey ? "text" : "password"}
+                  value={key}
+                  onChange={(event) => setKey(event.target.value)}
+                  placeholder="publishable / anon key"
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowKey((v) => !v)}
+                  aria-label={showKey ? "Hide project key" : "Show project key"}
+                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground transition hover:text-foreground"
+                >
+                  {showKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
             </div>
             <div className="flex flex-wrap justify-end gap-2">
               <Button
