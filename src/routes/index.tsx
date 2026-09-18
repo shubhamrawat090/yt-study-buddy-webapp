@@ -9,7 +9,7 @@ import { NotesStudio } from "@/components/study/NotesStudio";
 import { BackupPanel } from "@/components/study/BackupPanel";
 import { GeminiKeyDialog } from "@/components/study/GeminiKeyDialog";
 import { AuthDialog } from "@/components/study/AuthDialog";
-import { MigrateDialog } from "@/components/study/MigrateDialog";
+import { StorageDialog } from "@/components/study/StorageDialog";
 import { StepCard } from "@/components/study/StepCard";
 import { WorkspaceRail } from "@/components/study/WorkspaceRail";
 import { useStudyBuddy } from "@/hooks/use-study-buddy";
