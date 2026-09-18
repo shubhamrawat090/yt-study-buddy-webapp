@@ -163,6 +163,7 @@ export function StorageDialog({
 }: StorageDialogProps) {
   const [url, setUrl] = useState(remote.supabaseUrl);
   const [key, setKey] = useState(remote.supabaseKey);
+  const [showSteps, setShowSteps] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const select = (value: RemoteTarget) =>
