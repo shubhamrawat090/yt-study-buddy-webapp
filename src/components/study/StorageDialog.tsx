@@ -41,11 +41,11 @@ function buildSetupDoc(sql: string, dark: boolean): string {
   const border = dark ? "#334155" : "#E2E8F0";
   const accent = dark ? "#818CF8" : "#6366F1";
   const steps = [
-    "Create a free account at supabase.com and press \u201CNew project\u201D (any name and password are fine \u2014 the free plan is enough).",
-    "Inside your project, click \u201CSQL Editor\u201D in the left sidebar, press \u201CNew query\u201D, paste the setup script into the box, and press \u201CRun\u201D.",
-    "Get your Project URL: click the gear icon \u201CProject Settings\u201D at the bottom-left of your project, open \u201CData API\u201D, and copy the address under \u201CProject URL\u201D. It looks like https://abcd1234.supabase.co.",
-    "Get your key: in Project Settings, open \u201CAPI Keys\u201D and copy the \u201CPublishable key\u201D (it starts with sb_publishable_). Older projects call it the \u201Canon\u201D key \u2014 also fine. Never use the one called \u201Csecret\u201D or \u201Cservice_role\u201D \u2014 that one must stay private.",
-    "Paste the URL and the key into the two boxes on the left, press \u201CSave destination\u201D, then \u201CSync now\u201D.",
+    `Create a free account at <strong>supabase.com</strong> and press <strong>New project</strong> (any name and password are fine \u2014 the free plan is enough).`,
+    `Inside your project, click <strong>SQL Editor</strong> in the left sidebar, press <strong>New query</strong>, paste the setup script into the box, and press <strong>Run</strong>.`,
+    `Get your <strong>Project URL</strong>: click the gear icon <strong>Project Settings</strong> at the bottom-left of your project, open <strong>Data API</strong>, and copy the address under <strong>Project URL</strong>. It looks like <code>https://abcd1234.supabase.co</code>.`,
+    `Get your key: in <strong>Project Settings</strong>, open <strong>API Keys</strong> and copy the <strong>Publishable key</strong> (it starts with <code>sb_publishable_</code>). Older projects call it the <strong>anon</strong> key \u2014 also fine. Never use the one called <strong>secret</strong> or <strong>service_role</strong> \u2014 that one must stay private.`,
+    `Paste the URL and the key into the two boxes on the left, press <strong>Save destination</strong>, then <strong>Sync now</strong>.`,
   ];
   const scriptBox = `
     <div class="script" id="script">
