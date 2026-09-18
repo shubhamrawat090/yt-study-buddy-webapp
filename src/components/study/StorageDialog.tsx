@@ -3,9 +3,9 @@ import { toast } from "sonner";
 import {
   Check,
   Cloud,
-  Copy,
   Download,
   HardDrive,
+  ListChecks,
   Loader2,
   LogIn,
   LogOut,
@@ -28,6 +28,75 @@ import { Badge } from "@/components/ui/badge";
 import { CUSTOM_SETUP_SQL } from "@/lib/custom-remote";
 import { buildBackup, downloadFile, normalizeData } from "@/lib/persistence";
 import type { RemoteConfig, RemoteTarget, StudyBuddyData, SyncState } from "@/lib/types";
+
+const escapeHtml = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Self-contained page shown inside the setup-steps iframe, themed to match the app. */
+function buildSetupDoc(sql: string, dark: boolean): string {
+  const bg = dark ? "#0F172A" : "#F8FAFC";
+  const surface = dark ? "#1E293B" : "#FFFFFF";
+  const text = dark ? "#F8FAFC" : "#0F172A";
+  const muted = dark ? "#94A3B8" : "#64748B";
+  const border = dark ? "#334155" : "#E2E8F0";
+  const accent = dark ? "#818CF8" : "#6366F1";
+  const steps = [
+    "Open your Supabase project and go to the SQL Editor.",
+    "Paste the script below and run it — it creates the single table this app needs.",
+    "Copy your project URL and its publishable (anon) key from Project Settings → API.",
+    "Paste both on the left, press \u201CSave destination\u201D, then \u201CSync now\u201D.",
+  ];
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+    body { margin: 0; padding: 14px 16px; background: ${bg}; color: ${text};
+      font-family: Manrope, ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 1.55; }
+    h3 { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.01em; }
+    ol { margin: 0 0 12px; padding-left: 20px; }
+    li { margin-bottom: 5px; color: ${text}; }
+    li::marker { color: ${accent}; font-weight: 700; }
+    .script { border: 1px solid ${border}; border-radius: 8px; background: ${surface}; overflow: hidden; }
+    .script-head { display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 10px; border-bottom: 1px solid ${border}; }
+    .script-head span { font-size: 11px; font-weight: 700; color: ${muted}; letter-spacing: 0.04em; }
+    button { border: none; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 700;
+      cursor: pointer; background: ${accent}; color: #fff; }
+    button.copied { background: transparent; color: ${accent}; border: 1px solid ${accent}; cursor: default; }
+    pre { margin: 0; padding: 10px 12px; overflow: auto; max-height: 150px;
+      font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: 11.5px; line-height: 1.6;
+      color: ${text}; white-space: pre; }
+    .note { margin: 10px 0 0; color: ${muted}; font-size: 11.5px; }
+  </style></head><body>
+    <h3>Set up your own database</h3>
+    <ol>${steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol>
+    <div class="script">
+      <div class="script-head">
+        <span>SETUP SCRIPT</span>
+        <button id="copy" type="button">Copy script</button>
+      </div>
+      <pre id="sql">${escapeHtml(sql)}</pre>
+    </div>
+    <p class="note">Run the script once. Your URL and key never leave this browser.</p>
+    <script>
+      var btn = document.getElementById("copy");
+      btn.addEventListener("click", function () {
+        var text = document.getElementById("sql").textContent;
+        var done = function () {
+          btn.textContent = "Copied";
+          btn.classList.add("copied");
+          setTimeout(function () { btn.textContent = "Copy script"; btn.classList.remove("copied"); }, 2000);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+        } else { fallback(); }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); done(); } catch (e) {}
+          document.body.removeChild(ta);
+        }
+      });
+    <\/script>
+  </body></html>`;
+}
 
 interface StorageDialogProps {
   open: boolean;
@@ -94,6 +163,7 @@ export function StorageDialog({
 }: StorageDialogProps) {
   const [url, setUrl] = useState(remote.supabaseUrl);
   const [key, setKey] = useState(remote.supabaseKey);
+  const [showSteps, setShowSteps] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const select = (value: RemoteTarget) =>
@@ -214,17 +284,26 @@ export function StorageDialog({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  void navigator.clipboard.writeText(CUSTOM_SETUP_SQL);
-                  toast.success("Setup script copied. Run it in your project once.");
-                }}
+                aria-expanded={showSteps}
+                onClick={() => setShowSteps((open) => !open)}
               >
-                <Copy className="mr-1.5 size-3.5" /> Copy setup script
+                <ListChecks className="mr-1.5 size-3.5" /> Setup steps
               </Button>
               <Button size="sm" onClick={saveCustom}>
                 Save destination
               </Button>
             </div>
+            {showSteps ? (
+              <iframe
+                title="How to set up your own database"
+                srcDoc={buildSetupDoc(
+                  CUSTOM_SETUP_SQL,
+                  typeof document !== "undefined" &&
+                    document.documentElement.classList.contains("dark"),
+                )}
+                className="h-80 w-full rounded-md border border-border bg-background"
+              />
+            ) : null}
             <p className="text-xs text-muted-foreground">
               Your URL and key stay in this browser only.
             </p>
