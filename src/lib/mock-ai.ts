@@ -85,7 +85,7 @@ export function generateMockNotes(
 }
 
 export function promptForFormat(format: NoteFormat, videoTitle: string): string {
-  const base = `You are a study assistant. The user is learning from the YouTube lecture "${videoTitle}". Use only the transcript provided. Output GitHub-flavoured Markdown.`;
+  const base = `You are a study assistant. The user is learning from the YouTube lecture "${videoTitle}". Use only the transcript provided. Output GitHub-flavoured Markdown. IMPORTANT: Always write the notes in English, even if the transcript is in another language (e.g. Hindi). Translate concepts, quotes, and examples into English rather than quoting them in the original language.`;
   const instructions: Record<NoteFormat, string> = {
     comprehensive:
       "Write comprehensive study notes: key concepts, code snippets where relevant, architectural trade-offs, common pitfalls, and 5 interview questions with short answers.",
