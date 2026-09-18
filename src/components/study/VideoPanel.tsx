@@ -185,7 +185,7 @@ export function VideoPanel({
                   {index + 1} / {videos.length}
                 </span>
               </div>
-              <div className="max-h-[26rem] overflow-y-auto">
+              <div className="scrollbar-subtle max-h-[26rem] overflow-y-auto">
                 {videos.map((video, i) => (
                   <button
                     key={video.id}
