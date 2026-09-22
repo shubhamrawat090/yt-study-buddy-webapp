@@ -8,7 +8,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 # Environment — copy .env.example to .env locally; never commit real secrets
-.env
+.env.local
 backend/js/.env
 
 node_modules
