@@ -14,8 +14,9 @@ Turn a YouTube lecture or course playlist into a study plan, transcripts, and AI
 ## Running it
 
 ```bash
-bun install      # or: npm install
-bun run dev      # starts the app on http://localhost:8080
+cp .env.example .env   # first time — fill in values; .env is never committed
+bun install            # or: npm install
+bun run dev            # starts the app on http://localhost:8080
 ```
 
 Other scripts:
